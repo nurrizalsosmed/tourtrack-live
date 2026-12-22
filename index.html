@@ -205,7 +205,7 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION v1.7</div>
+          <div class="ver">CLUB EDITION v1.8</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
         <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & PTT WebRTC.</p>
@@ -370,9 +370,52 @@
     };
 
     const AVATAR_KEY = 'tourtrack_avatar_v1';
+    const UID_KEY = 'tourtrack_uid_v1';
+    const SESSION_KEY = 'tourtrack_active_session_v1';
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
+
+    function getOrCreateUid() {
+      try {
+        let uid = localStorage.getItem(UID_KEY);
+        if (!uid) {
+          uid = 'u_' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(UID_KEY, uid);
+        }
+        return uid;
+      } catch (_) {
+        return 'u_' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function saveActiveSession(code, title) {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          code,
+          title,
+          name: myName,
+          role: myRole,
+          status: myStatus,
+          maxDistance: roomMaxDistance
+        }));
+      } catch (_) {}
+    }
+
+    function loadActiveSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function clearActiveSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+    }
 
     let myRole = 'RC';
     let myAvatar = '';
@@ -386,7 +429,8 @@
     let pinMode = false;
     let roomMaxDistance = 500;
     let currentRoom = null;
-    let myUid = 'u_' + Math.random().toString(36).slice(2, 10);
+    let currentRoomTitle = '';
+    let myUid = getOrCreateUid();
     let myName = 'Riderku';
     let myStatus = 'Normal';
     let mySpeedKmh = 0;
@@ -566,20 +610,29 @@
       btn.textContent = isPw ? 'Sembunyi' : 'Lihat';
     }
 
-    function setRole(role, el) {
+    function applyRoleUi(role) {
       myRole = role;
-      document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
-      el.classList.add('active');
+      document.querySelectorAll('.role-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.trim() === role);
+      });
       document.getElementById('statRole').textContent = role;
       const meta = {
         RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' },
         Sweeper: { title: 'Sweeper Penutup', desc: 'Mengawal barisan belakang & cek yang tertinggal', bg: '#ef4444' },
         Rider: { title: 'Rider Peserta', desc: 'Ikut rombongan, kirim status & PTT cepat', bg: '#eab308' }
-      }[role];
+      }[role] || { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' };
       document.getElementById('roleTitle').textContent = meta.title;
       document.getElementById('roleDesc').textContent = meta.desc;
       document.getElementById('roleAvatar').style.background = meta.bg;
       renderRoleAvatar();
+    }
+
+    function setRole(role, el) {
+      applyRoleUi(role);
+      if (el) {
+        document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+      }
     }
 
     function switchTab(t) {
@@ -684,6 +737,7 @@
 
     function openMapScreen(code, title) {
       currentRoom = code;
+      currentRoomTitle = title;
       centeredOnce = false;
       pinMode = false;
       sosSeenMap = {};
@@ -692,7 +746,10 @@
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
+      document.getElementById('myStatusText').textContent = 'Status: ' + myStatus;
       setMsg('');
+      saveActiveSession(code, title);
+
       document.getElementById('activeRoomTitle').textContent = title;
       document.getElementById('activeRoomCode').textContent = `Kode: ${code} - ${myRole} - Max ${roomMaxDistance}m`;
       document.getElementById('lobby').classList.add('hidden');
@@ -712,16 +769,19 @@
       }
       setTimeout(() => map.invalidateSize(), 150);
 
+      if (metaRef) metaRef.off();
       metaRef = db.ref('rooms/' + code + '/maxDistance');
       metaRef.on('value', snap => {
         const v = Number(snap.val());
         if (v > 0) {
           roomMaxDistance = v;
+          saveActiveSession(code, currentRoomTitle);
           document.getElementById('activeRoomCode').textContent = `Kode: ${code} - ${myRole} - Max ${roomMaxDistance}m`;
           updateDistanceBadge();
         }
       });
 
+      if (wpRef) wpRef.off();
       wpRef = db.ref('rooms/' + code + '/waypoint');
       wpRef.on('value', snap => {
         waypointData = snap.val() || null;
@@ -729,7 +789,6 @@
       });
 
       const memberRef = db.ref('rooms/' + code + '/members/' + myUid);
-      memberRef.onDisconnect().remove();
       memberRef.set({
         name: myName, role: myRole, status: myStatus, photo: myAvatar || null,
         lat: -6.306, lng: 107.302, speedKmh: 0, battery: myBattery, lastSeen: Date.now()
@@ -737,6 +796,7 @@
 
       setupRtcSignaling(code);
 
+      if (roomRef) roomRef.off();
       roomRef = db.ref('rooms/' + code + '/members');
       roomRef.on('value', async snap => {
         membersData = snap.val() || {};
@@ -748,6 +808,10 @@
         await syncRtcMesh(membersData);
       });
 
+      if (watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
       if (navigator.geolocation) {
         watchId = navigator.geolocation.watchPosition(
           pos => {
@@ -970,9 +1034,6 @@
     }
 
     function setupRtcSignaling(code) {
-      const myPeerRef = db.ref(`rooms/${code}/rtc/peers/${myUid}`);
-      myPeerRef.onDisconnect().remove();
-
       if (rtcPeersRef) rtcPeersRef.off();
       rtcPeersRef = db.ref(`rooms/${code}/rtc/peers`);
       rtcPeersRef.on('child_added', snap => handleRtcPeerSignal(snap.key, snap.val()));
@@ -1022,7 +1083,7 @@
       btn.classList.toggle('muted', speakerMuted);
     }
 
-    function cleanupRtc() {
+    function cleanupRtc(removeSignal = false) {
       pttPressEnd();
       if (rtcPeersRef) { rtcPeersRef.off(); rtcPeersRef = null; }
       Object.keys(rtcPeers).forEach(closePeer);
@@ -1030,7 +1091,9 @@
         localMicStream.getTracks().forEach(t => t.stop());
         localMicStream = null;
       }
-      if (currentRoom) db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}`).remove();
+      if (removeSignal && currentRoom) {
+        db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}`).remove();
+      }
       addedCandidateKeys.clear();
       updatePeerCounter();
     }
@@ -1044,14 +1107,15 @@
     });
 
     function exitRoom() {
-      cleanupRtc();
+      clearActiveSession();
+      cleanupRtc(true);
       if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
       if (roomRef) { roomRef.off(); roomRef = null; }
       if (metaRef) { metaRef.off(); metaRef = null; }
       if (wpRef) { wpRef.off(); wpRef = null; }
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).remove();
       Object.values(markers).forEach(m => map.removeLayer(m));
-      markers = {}; membersData = {}; waypointData = null; sosSeenMap = {}; currentRoom = null;
+      markers = {}; membersData = {}; waypointData = null; sosSeenMap = {}; currentRoom = null; currentRoomTitle = '';
       if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
       if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
       document.getElementById('btnClearWp').classList.add('hidden');
@@ -1112,7 +1176,10 @@
       myStatus = st;
       document.getElementById('myStatusText').textContent = 'Status: ' + st;
       if (st === 'Normal') dismissSosBanner();
-      if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ status: st, lastSeen: Date.now() });
+      if (currentRoom) {
+        saveActiveSession(currentRoom, currentRoomTitle);
+        db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ status: st, lastSeen: Date.now() });
+      }
     }
 
     function focusMember(id) {
@@ -1153,9 +1220,38 @@
       }).join('');
     }
 
-    loadAvatar();
-    loadBattery();
-    loadRecent();
+    async function initApp() {
+      loadAvatar();
+      await loadBattery();
+      loadRecent();
+
+      const sess = loadActiveSession();
+      if (sess && sess.code) {
+        myName = sess.name || myName;
+        myStatus = sess.status || 'Normal';
+        roomMaxDistance = Number(sess.maxDistance || 500);
+        document.getElementById('userName').value = myName;
+        document.getElementById('statDist').textContent = roomMaxDistance + ' m';
+        applyRoleUi(sess.role || 'RC');
+
+        try {
+          const snap = await db.ref('rooms/' + sess.code).once('value');
+          if (snap.exists()) {
+            const roomData = snap.val() || {};
+            roomMaxDistance = Number(roomData.maxDistance || roomMaxDistance);
+            openMapScreen(sess.code, roomData.name || sess.title || 'Room Touring');
+            return;
+          }
+          clearActiveSession();
+        } catch (_) {
+          // Jika offline sementara saat buka TWA, tetap masuk ke peta room tersimpan
+          openMapScreen(sess.code, sess.title || 'Room Touring');
+          return;
+        }
+      }
+    }
+
+    initApp();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
