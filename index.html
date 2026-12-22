@@ -145,6 +145,7 @@
     .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .btn-pin { padding: 7px 9px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 11px; font-weight: 800; cursor: pointer; }
     .btn-pin.active { background: #dc2626; border-color: #fca5a5; color: #fff; }
+    .btn-clear-wp { padding: 7px 9px; border-radius: 8px; border: 1px solid #f97316; background: rgba(249,115,22,0.18); color: #fed7aa; font-size: 11px; font-weight: 800; cursor: pointer; }
     .btn-exit { padding: 7px 10px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11px; font-weight: 700; cursor: pointer; }
 
     .hud-row { position: absolute; top: 74px; left: 12px; right: 12px; z-index: 500; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; pointer-events: none; }
@@ -171,8 +172,9 @@
     .mute-btn.muted { border-color: #ef4444; color: #fca5a5; }
     .ptt-status { font-size: 11px; color: #fde047; margin-bottom: 10px; min-height: 15px; display: flex; justify-content: space-between; gap: 8px; }
 
-    .status-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .st-btn { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid #3f3f46; background: #18181b; color: #fafafa; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .status-row { display: flex; gap: 6px; margin-bottom: 12px; }
+    .st-btn { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1px solid #3f3f46; background: #18181b; color: #fafafa; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .st-btn.normal { background: #14532d; border-color: #22c55e; color: #dcfce7; }
     .st-btn.sos { background: #991b1b; border-color: #ef4444; }
     .st-btn.fuel { background: #92400e; border-color: #f59e0b; }
     .st-btn.stop { background: #1e3a8a; border-color: #3b82f6; }
@@ -290,6 +292,7 @@
       </div>
       <div class="top-actions">
         <button type="button" class="btn-pin" id="btnPinMode" onclick="togglePinMode()">Set Tikum</button>
+        <button type="button" class="btn-clear-wp hidden" id="btnClearWp" onclick="clearWaypoint()">Hapus Tikum</button>
         <button type="button" class="btn-exit" onclick="exitRoom()">Keluar</button>
       </div>
     </div>
@@ -317,6 +320,7 @@
       </div>
 
       <div class="status-row">
+        <button class="st-btn normal" onclick="setMyStatus('Normal')">Normal</button>
         <button class="st-btn fuel" onclick="setMyStatus('Isi Bensin')">Bensin</button>
         <button class="st-btn stop" onclick="setMyStatus('Istirahat')">Istirahat</button>
         <button class="st-btn sos" onclick="setMyStatus('SOS / Mogok')">SOS</button>
@@ -575,6 +579,18 @@
       btn.textContent = pinMode ? 'Tap Peta...' : 'Set Tikum';
     }
 
+    async function clearWaypoint() {
+      if (!currentRoom) return;
+      try {
+        await db.ref('rooms/' + currentRoom + '/waypoint').remove();
+        waypointData = null;
+        pinMode = false;
+        document.getElementById('btnPinMode').classList.remove('active');
+        document.getElementById('btnPinMode').textContent = 'Set Tikum';
+        renderWaypoint();
+      } catch (_) {}
+    }
+
     function openMapScreen(code, title) {
       currentRoom = code;
       centeredOnce = false;
@@ -583,6 +599,7 @@
       dismissSosBanner();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
+      document.getElementById('btnClearWp').classList.add('hidden');
       roomEnteredAt = Date.now();
       setMsg('');
       document.getElementById('activeRoomTitle').textContent = title;
@@ -661,13 +678,17 @@
 
     function renderWaypoint() {
       const wpBadge = document.getElementById('wpBadge');
+      const btnClearWp = document.getElementById('btnClearWp');
       if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
       if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
 
       if (!waypointData || typeof waypointData.lat !== 'number') {
         wpBadge.textContent = 'Tikum: -';
+        btnClearWp.classList.add('hidden');
         return;
       }
+
+      btnClearWp.classList.remove('hidden');
 
       const icon = L.divIcon({
         className: '',
@@ -812,6 +833,7 @@
       markers = {}; membersData = {}; waypointData = null; sosSeenMap = {}; currentRoom = null;
       if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
       if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
+      document.getElementById('btnClearWp').classList.add('hidden');
       dismissSosBanner();
       loadRecent();
       document.getElementById('mapScreen').classList.add('hidden');
@@ -865,6 +887,7 @@
       unlockAudio();
       myStatus = st;
       document.getElementById('myStatusText').textContent = 'Status: ' + st;
+      if (st === 'Normal') dismissSosBanner();
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ status: st, lastSeen: Date.now() });
     }
 
@@ -903,9 +926,9 @@
     loadRecent();
 
     if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
   </script>
 </body>
