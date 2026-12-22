@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourtrack-v2';
+const CACHE_NAME = 'tourtrack-v3';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
