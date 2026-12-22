@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TourTrack Live</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #09090b; color: #fafafa; overflow: hidden; height: 100dvh; }
+    .hidden { display: none !important; }
+
+    /* LOBBY RACING / MOTOR CLUB */
+    #lobby {
+      position: relative;
+      height: 100dvh;
+      overflow-y: auto;
+      padding: 16px 14px 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.24), transparent 42%),
+        radial-gradient(circle at 90% 18%, rgba(220, 38, 38, 0.2), transparent 44%),
+        linear-gradient(180deg, #09090b 0%, #111114 100%);
+    }
+    #lobby::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(250, 204, 21, 0.03) 0px,
+        rgba(250, 204, 21, 0.03) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+    }
+
+    .wrap { position: relative; z-index: 1; width: 100%; max-width: 444px; display: flex; flex-direction: column; gap: 11px; }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #18181b 0%, #1f1608 62%, #270c0c 100%);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      border-left: 5px solid #f59e0b;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 6px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde047; font-size: 10px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; animation: pulse 1.3s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.45; } }
+
+    .ver { font-size: 10px; color: #fca5a5; font-weight: 800; background: rgba(127,29,29,0.35); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.45); letter-spacing: 0.5px; }
+    .hero h1 { font-size: 27px; line-height: 1.08; color: #fff; font-weight: 950; font-style: italic; letter-spacing: -0.4px; }
+    .hero h1 span { color: #facc15; }
+    .hero p { font-size: 12.5px; color: #d4d4d8; margin-top: 7px; line-height: 1.45; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { font-size: 10.5px; font-weight: 800; color: #fef08a; background: rgba(24, 24, 27, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); padding: 5px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat { background: #141418; border: 1px solid #27272a; border-bottom: 2px solid #ef4444; border-radius: 12px; padding: 10px; text-align: center; }
+    .stat b { display: block; font-size: 14px; color: #facc15; font-weight: 900; }
+    .stat small { font-size: 10px; color: #a1a1aa; font-weight: 700; text-transform: uppercase; }
+
+    .recent-box {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(24, 24, 27, 0.92); border: 1px dashed rgba(250, 204, 21, 0.45); border-radius: 12px; padding: 10px 12px;
+    }
+    .recent-box small { display: block; color: #a1a1aa; font-size: 10px; text-transform: uppercase; font-weight: 800; }
+    .recent-box b { font-size: 13px; color: #fde047; }
+    .btn-mini { padding: 7px 11px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 11px; font-weight: 900; cursor: pointer; white-space: nowrap; text-transform: uppercase; }
+
+    .card {
+      width: 100%;
+      background: rgba(18, 18, 22, 0.96);
+      border: 1px solid #27272a;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.5);
+    }
+
+    .role-banner {
+      display: flex; align-items: center; gap: 11px;
+      background: #0c0c0f; border: 1px solid #27272a; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 950; font-size: 13px; color: #09090b; background: #f59e0b; flex-shrink: 0;
+    }
+    .role-banner b { display: block; font-size: 13px; color: #fff; }
+    .role-banner small { font-size: 11px; color: #a1a1aa; }
+
+    label { display: block; font-size: 10.5px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 12px; border-radius: 11px; border: 1px solid #3f3f46;
+      background: #09090b; color: #fff; font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus { border-color: #facc15; box-shadow: 0 0 0 3px rgba(250,204,21,0.16); }
+
+    .range-row { display: flex; align-items: center; gap: 10px; background: #09090b; border: 1px solid #27272a; border-radius: 11px; padding: 10px 12px; }
+    input[type="range"] { flex: 1; accent-color: #f59e0b; cursor: pointer; }
+    .range-val { font-size: 12px; font-weight: 900; color: #facc15; min-width: 62px; text-align: right; }
+
+    .input-row { display: flex; gap: 8px; }
+    .btn-side { padding: 0 13px; border-radius: 11px; border: 1px solid #3f3f46; background: #18181b; color: #fef08a; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; text-transform: uppercase; }
+
+    .tabs { display: flex; gap: 6px; margin: 16px 0 8px; background: #09090b; padding: 4px; border-radius: 11px; border: 1px solid #27272a; }
+    .tab { flex: 1; padding: 10px; border-radius: 8px; border: none; background: transparent; color: #a1a1aa; font-weight: 900; cursor: pointer; font-size: 12.5px; text-transform: uppercase; }
+    .tab.active { background: #f59e0b; color: #09090b; }
+
+    .roles { display: flex; gap: 6px; }
+    .role-btn { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1px solid #3f3f46; background: #09090b; color: #d4d4d8; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .role-btn.active { background: rgba(245,158,11,0.18); border-color: #facc15; color: #fde047; }
+
+    .btn-primary {
+      width: 100%; margin-top: 18px; padding: 14px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; font-size: 15px; font-weight: 900;
+      cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.35);
+    }
+    .msg { margin-top: 10px; font-size: 12px; color: #fca5a5; text-align: center; min-height: 16px; }
+
+    /* MAP SCREEN */
+    #mapScreen { position: relative; height: 100dvh; width: 100vw; }
+    #map { height: 100%; width: 100%; z-index: 1; background: #18181b; }
+
+    .top-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; background: rgba(12, 12, 15, 0.93); backdrop-filter: blur(8px); border: 1px solid #3f3f46; border-left: 4px solid #f59e0b; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .room-info h2 { font-size: 15px; color: #fff; }
+    .room-info span { font-size: 12px; color: #facc15; font-weight: 700; }
+    .btn-exit { padding: 7px 12px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .dist-badge { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 500; background: #14532d; color: #bbf7d0; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid #22c55e; white-space: nowrap; }
+    .dist-badge.warn { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+
+    .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 12px 14px 16px; }
+    .ptt-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: stretch; }
+    .ptt-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #f59e0b; background: #b45309; color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; user-select: none; touch-action: none; }
+    .ptt-btn.recording { background: #dc2626; border-color: #fecaca; }
+    .mute-btn { padding: 0 12px; border-radius: 12px; border: 1px solid #3f3f46; background: #18181b; color: #fef08a; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .mute-btn.muted { border-color: #ef4444; color: #fca5a5; }
+    .ptt-status { font-size: 11px; color: #fde047; margin-bottom: 10px; min-height: 15px; display: flex; justify-content: space-between; gap: 8px; }
+
+    .status-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .st-btn { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid #3f3f46; background: #18181b; color: #fafafa; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .st-btn.sos { background: #991b1b; border-color: #ef4444; }
+    .st-btn.fuel { background: #92400e; border-color: #f59e0b; }
+    .st-btn.stop { background: #1e3a8a; border-color: #3b82f6; }
+
+    .members-title { font-size: 11px; color: #a1a1aa; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .member-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .member-chip { min-width: 128px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; cursor: pointer; flex-shrink: 0; }
+    .member-chip b { display: block; font-size: 13px; color: #fff; }
+    .member-chip small { font-size: 11px; color: #a1a1aa; }
+
+    .pin { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.6); }
+  </style>
+</head>
+<body>
+
+  <div id="lobby">
+    <div class="wrap">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
+          <div class="ver">CLUB EDITION</div>
+        </div>
+        <h1>Tour<span>Track</span> Live</h1>
+        <p>Komando barisan touring privat: radar koordinat real-time, alert jarak RC, dan HT suara instan.</p>
+        <div class="chips">
+          <span class="chip">Convoy GPS</span>
+          <span class="chip">Locked Room</span>
+          <span class="chip">PTT Radio</span>
+          <span class="chip">SOS Alert</span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="statRole">RC</b><small>Role</small></div>
+        <div class="stat"><b id="statDist">500 m</b><small>Batas Jarak</small></div>
+        <div class="stat"><b>8 dtk</b><small>Maks HT</small></div>
+      </div>
+
+      <div class="recent-box hidden" id="recentBox">
+        <div>
+          <small>Room Terakhir</small>
+          <b id="recentText">TRG-884</b>
+        </div>
+        <button type="button" class="btn-mini" onclick="fillRecent()">Isi Cepat</button>
+      </div>
+
+      <div class="card">
+        <div class="role-banner">
+          <div class="avatar" id="roleAvatar">RC</div>
+          <div>
+            <b id="roleTitle">Road Captain (RC)</b>
+            <small id="roleDesc">Acuan jarak utama & pemimpin barisan</small>
+          </div>
+        </div>
+
+        <label>Nama Panggilan</label>
+        <input type="text" id="userName" placeholder="Contoh: Rizal, Bima, Andi..." />
+
+        <label>Pilih Peran (Role)</label>
+        <div class="roles">
+          <button type="button" class="role-btn active" onclick="setRole('RC', this)">RC</button>
+          <button type="button" class="role-btn" onclick="setRole('Sweeper', this)">Sweeper</button>
+          <button type="button" class="role-btn" onclick="setRole('Rider', this)">Rider</button>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tabCreate" onclick="switchTab('create')">Buat Room</button>
+          <button type="button" class="tab" id="tabJoin" onclick="switchTab('join')">Gabung Room</button>
+        </div>
+
+        <div id="formCreate">
+          <label>Nama Touring / Chapter</label>
+          <input type="text" id="roomName" value="Sunmori Karawang" />
+          <label>Kode Room</label>
+          <div class="input-row">
+            <input type="text" id="createCode" value="TRG-884" />
+            <button type="button" class="btn-side" onclick="randomCode()">Acak</button>
+          </div>
+          <label>Batas Jarak Alert ke RC</label>
+          <div class="range-row">
+            <input type="range" id="maxDistInput" min="100" max="2000" step="50" value="500" oninput="syncDistSlider()" />
+            <span class="range-val" id="maxDistLabel">500 m</span>
+          </div>
+          <label>Password Room</label>
+          <div class="input-row">
+            <input type="password" id="createPass" placeholder="Minimal 4 karakter..." />
+            <button type="button" class="btn-side" onclick="togglePass('createPass', this)">Lihat</button>
+          </div>
+        </div>
+
+        <div id="formJoin" class="hidden">
+          <label>Kode Room</label>
+          <input type="text" id="joinCode" placeholder="Contoh: TRG-884" />
+          <label>Password Room</label>
+          <div class="input-row">
+            <input type="password" id="joinPass" placeholder="Masukkan password..." />
+            <button type="button" class="btn-side" onclick="togglePass('joinPass', this)">Lihat</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" id="btnEnter" onclick="enterRoom()">Gas Masuk Radar</button>
+        <div class="msg" id="lobbyMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mapScreen" class="hidden">
+    <div class="top-bar">
+      <div class="room-info">
+        <h2 id="activeRoomTitle">Sunmori Karawang</h2>
+        <span id="activeRoomCode">TRG-884</span>
+      </div>
+      <button class="btn-exit" onclick="exitRoom()">Keluar</button>
+    </div>
+
+    <div class="dist-badge" id="distBadge">Menunggu GPS...</div>
+    <div id="map"></div>
+
+    <div class="bottom-panel">
+      <div class="ptt-row">
+        <button type="button" class="ptt-btn" id="pttBtn">Tahan untuk Bicara (HT)</button>
+        <button type="button" class="mute-btn" id="muteBtn" onclick="toggleMute()">Auto-Play ON</button>
+      </div>
+      <div class="ptt-status">
+        <span id="pttInfo">Intercom siap (maks 8 detik)</span>
+        <span id="pttLast"></span>
+      </div>
+
+      <div class="status-row">
+        <button class="st-btn fuel" onclick="setMyStatus('Isi Bensin')">Bensin</button>
+        <button class="st-btn stop" onclick="setMyStatus('Istirahat')">Istirahat</button>
+        <button class="st-btn sos" onclick="setMyStatus('SOS / Mogok')">SOS</button>
+      </div>
+      <div class="members-title">
+        <span>Anggota Room (Online)</span>
+        <span id="myStatusText">Status: Normal</span>
+      </div>
+      <div class="member-list" id="memberList"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyACTclszOoiUBWus1zBK0vHunE__aWOPac",
+      authDomain: "tourtrack-live.firebaseapp.com",
+      databaseURL: "https://tourtrack-live-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tourtrack-live",
+      storageBucket: "tourtrack-live.firebasestorage.app",
+      messagingSenderId: "830633828368",
+      appId: "1:830633828368:web:0fdd81ad6e21e288adea95"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let myRole = 'RC';
+    let mode = 'create';
+    let map;
+    let markers = {};
+    let membersData = {};
+    let roomMaxDistance = 500;
+    let currentRoom = null;
+    let myUid = 'u_' + Math.random().toString(36).slice(2, 10);
+    let myName = 'Riderku';
+    let myStatus = 'Normal';
+    let watchId = null;
+    let roomRef = null;
+    let metaRef = null;
+    let pttRef = null;
+    let centeredOnce = false;
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let pttTimer = null;
+    let muted = false;
+    let lastPlayedId = null;
+    let roomEnteredAt = 0;
+
+    function syncDistSlider() {
+      const val = Number(document.getElementById('maxDistInput').value || 500);
+      document.getElementById('maxDistLabel').textContent = val + ' m';
+      document.getElementById('statDist').textContent = val + ' m';
+    }
+
+    function loadRecent() {
+      try {
+        const raw = localStorage.getItem('tourtrack_recent');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.name) document.getElementById('userName').value = d.name;
+        if (d.code) {
+          document.getElementById('recentText').textContent = `${d.code} - ${d.title || 'Room'}`;
+          document.getElementById('recentBox').classList.remove('hidden');
+        }
+      } catch (_) {}
+    }
+
+    function saveRecent(code, title) {
+      try {
+        localStorage.setItem('tourtrack_recent', JSON.stringify({ code, title, name: myName }));
+      } catch (_) {}
+    }
+
+    function fillRecent() {
+      try {
+        const d = JSON.parse(localStorage.getItem('tourtrack_recent') || '{}');
+        if (!d.code) return;
+        switchTab('join');
+        document.getElementById('joinCode').value = d.code;
+      } catch (_) {}
+    }
+
+    function randomCode() {
+      const n = Math.floor(100 + Math.random() * 900);
+      document.getElementById('createCode').value = 'TRG-' + n;
+    }
+
+    function togglePass(id, btn) {
+      const inp = document.getElementById(id);
+      const isPw = inp.type === 'password';
+      inp.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? 'Sembunyi' : 'Lihat';
+    }
+
+    function setRole(role, el) {
+      myRole = role;
+      document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('statRole').textContent = role;
+      document.getElementById('roleAvatar').textContent = role === 'Sweeper' ? 'SW' : role === 'Rider' ? 'RD' : 'RC';
+
+      const meta = {
+        RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama & pemimpin barisan', bg: '#f59e0b' },
+        Sweeper: { title: 'Sweeper Penutup', desc: 'Mengawal barisan belakang & cek yang tertinggal', bg: '#ef4444' },
+        Rider: { title: 'Rider Peserta', desc: 'Ikut rombongan, kirim status & HT cepat', bg: '#eab308' }
+      }[role];
+
+      document.getElementById('roleTitle').textContent = meta.title;
+      document.getElementById('roleDesc').textContent = meta.desc;
+      document.getElementById('roleAvatar').style.background = meta.bg;
+    }
+
+    function switchTab(t) {
+      mode = t;
+      document.getElementById('lobbyMsg').textContent = '';
+      document.getElementById('tabCreate').classList.toggle('active', t === 'create');
+      document.getElementById('tabJoin').classList.toggle('active', t === 'join');
+      document.getElementById('formCreate').classList.toggle('hidden', t !== 'create');
+      document.getElementById('formJoin').classList.toggle('hidden', t !== 'join');
+    }
+
+    async function hashPass(text) {
+      const buf = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function setMsg(text) {
+      document.getElementById('lobbyMsg').textContent = text;
+    }
+
+    async function enterRoom() {
+      myName = document.getElementById('userName').value.trim() || 'Riderku';
+      const btn = document.getElementById('btnEnter');
+      btn.disabled = true;
+      setMsg('Menghubungkan ke Firebase...');
+
+      try {
+        if (mode === 'create') {
+          const title = (document.getElementById('roomName').value || 'Touring Room').trim();
+          const code = (document.getElementById('createCode').value || '').trim().toUpperCase();
+          const pass = document.getElementById('createPass').value;
+          const maxDist = Number(document.getElementById('maxDistInput').value || 500);
+
+          if (!code || pass.length < 4) {
+            setMsg('Isi Kode Room dan Password minimal 4 karakter.');
+            btn.disabled = false;
+            return;
+          }
+
+          const ref = db.ref('rooms/' + code);
+          const snap = await ref.once('value');
+          if (snap.exists()) {
+            setMsg('Kode Room sudah dipakai. Klik Acak atau pilih Gabung Room.');
+            btn.disabled = false;
+            return;
+          }
+
+          const passwordHash = await hashPass(pass);
+          await ref.set({ name: title, passwordHash, maxDistance: maxDist, createdAt: Date.now() });
+          roomMaxDistance = maxDist;
+          saveRecent(code, title);
+          openMapScreen(code, title);
+        } else {
+          const code = (document.getElementById('joinCode').value || '').trim().toUpperCase();
+          const pass = document.getElementById('joinPass').value;
+
+          if (!code || !pass) {
+            setMsg('Masukkan Kode Room dan Password.');
+            btn.disabled = false;
+            return;
+          }
+
+          const ref = db.ref('rooms/' + code);
+          const snap = await ref.once('value');
+          if (!snap.exists()) {
+            setMsg('Room tidak ditemukan.');
+            btn.disabled = false;
+            return;
+          }
+
+          const roomData = snap.val();
+          const inputHash = await hashPass(pass);
+          if (roomData.passwordHash !== inputHash) {
+            setMsg('Password room salah.');
+            btn.disabled = false;
+            return;
+          }
+
+          roomMaxDistance = Number(roomData.maxDistance || 500);
+          document.getElementById('statDist').textContent = roomMaxDistance + ' m';
+          const title = roomData.name || 'Room Touring';
+          saveRecent(code, title);
+          openMapScreen(code, title);
+        }
+      } catch (err) {
+        setMsg('Gagal terhubung: ' + err.message);
+      }
+      btn.disabled = false;
+    }
+
+    function openMapScreen(code, title) {
+      currentRoom = code;
+      centeredOnce = false;
+      roomEnteredAt = Date.now();
+      setMsg('');
+      document.getElementById('activeRoomTitle').textContent = title;
+      document.getElementById('activeRoomCode').textContent = `Kode: ${code} - ${myRole} - Max ${roomMaxDistance}m`;
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('mapScreen').classList.remove('hidden');
+
+      if (!map) {
+        map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+      }
+      setTimeout(() => map.invalidateSize(), 150);
+
+      metaRef = db.ref('rooms/' + code + '/maxDistance');
+      metaRef.on('value', snap => {
+        const v = Number(snap.val());
+        if (v > 0) {
+          roomMaxDistance = v;
+          document.getElementById('activeRoomCode').textContent = `Kode: ${code} - ${myRole} - Max ${roomMaxDistance}m`;
+          updateDistanceBadge();
+        }
+      });
+
+      const memberRef = db.ref('rooms/' + code + '/members/' + myUid);
+      memberRef.onDisconnect().remove();
+      memberRef.set({ name: myName, role: myRole, status: myStatus, lat: -6.306, lng: 107.302, lastSeen: Date.now() });
+
+      roomRef = db.ref('rooms/' + code + '/members');
+      roomRef.on('value', snap => {
+        membersData = snap.val() || {};
+        syncMarkers();
+        renderMembers();
+        updateDistanceBadge();
+      });
+
+      setupPttListener(code);
+
+      if (navigator.geolocation) {
+        watchId = navigator.geolocation.watchPosition(
+          pos => {
+            const { latitude, longitude } = pos.coords;
+            memberRef.update({ lat: latitude, lng: longitude, lastSeen: Date.now() });
+            if (!centeredOnce) {
+              map.setView([latitude, longitude], 15);
+              centeredOnce = true;
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+        );
+      }
+    }
+
+    function setupPttListener(code) {
+      if (pttRef) pttRef.off();
+      pttRef = db.ref('rooms/' + code + '/ptt');
+      pttRef.on('value', snap => {
+        const pkt = snap.val();
+        if (!pkt || !pkt.id || !pkt.audio) return;
+        document.getElementById('pttLast').textContent = `Dari: ${pkt.sender}`;
+        if (pkt.senderUid === myUid) return;
+        if (pkt.id === lastPlayedId || (pkt.sentAt || 0) < roomEnteredAt - 1000) return;
+
+        lastPlayedId = pkt.id;
+        if (muted) {
+          document.getElementById('pttInfo').textContent = `Pesan suara dari ${pkt.sender} (Muted)`;
+          return;
+        }
+
+        const audio = new Audio(pkt.audio);
+        document.getElementById('pttInfo').textContent = `Memutar suara ${pkt.sender}...`;
+        audio.play().catch(() => {
+          document.getElementById('pttInfo').textContent = 'Ketuk HT untuk izinkan audio';
+        });
+        audio.onended = () => {
+          document.getElementById('pttInfo').textContent = 'Intercom siap (maks 8 detik)';
+        };
+      });
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      const btn = document.getElementById('muteBtn');
+      btn.textContent = muted ? 'Muted' : 'Auto-Play ON';
+      btn.classList.toggle('muted', muted);
+    }
+
+    async function startPtt() {
+      if (isRecording || !currentRoom) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('pttInfo').textContent = 'Browser tidak mendukung mikrofon';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          if (blob.size < 1000) {
+            document.getElementById('pttInfo').textContent = 'Suara terlalu pendek';
+            return;
+          }
+          if (blob.size > 450000) {
+            document.getElementById('pttInfo').textContent = 'Audio terlalu besar, bicara lebih singkat';
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const pktId = 'ptt_' + Date.now() + '_' + myUid;
+            await db.ref('rooms/' + currentRoom + '/ptt').set({
+              id: pktId, senderUid: myUid, sender: myName, audio: reader.result, sentAt: Date.now()
+            });
+            document.getElementById('pttInfo').textContent = 'Terkirim ke room!';
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        const btn = document.getElementById('pttBtn');
+        btn.classList.add('recording');
+        btn.textContent = 'Lepas untuk Kirim...';
+        document.getElementById('pttInfo').textContent = 'Merekam suara...';
+        pttTimer = setTimeout(() => stopPtt(), 8000);
+      } catch (err) {
+        document.getElementById('pttInfo').textContent = 'Izin mic ditolak: ' + err.message;
+      }
+    }
+
+    function stopPtt() {
+      if (!isRecording) return;
+      clearTimeout(pttTimer);
+      isRecording = false;
+      const btn = document.getElementById('pttBtn');
+      btn.classList.remove('recording');
+      btn.textContent = 'Tahan untuk Bicara (HT)';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+
+    const pttBtnEl = document.getElementById('pttBtn');
+    pttBtnEl.addEventListener('pointerdown', e => { e.preventDefault(); startPtt(); });
+    window.addEventListener('pointerup', stopPtt);
+    window.addEventListener('pointercancel', stopPtt);
+
+    function exitRoom() {
+      stopPtt();
+      if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      if (roomRef) { roomRef.off(); roomRef = null; }
+      if (metaRef) { metaRef.off(); metaRef = null; }
+      if (pttRef) { pttRef.off(); pttRef = null; }
+      if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).remove();
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      markers = {}; membersData = {}; currentRoom = null;
+      loadRecent();
+      document.getElementById('mapScreen').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
+    }
+
+    function roleStyle(role) {
+      if (role === 'RC') return { color: '#d97706', label: 'RC' };
+      if (role === 'Sweeper') return { color: '#dc2626', label: 'SW' };
+      return { color: '#16a34a', label: 'RD' };
+    }
+
+    function syncMarkers() {
+      const activeIds = new Set(Object.keys(membersData));
+      Object.keys(markers).forEach(id => {
+        if (!activeIds.has(id)) { map.removeLayer(markers[id]); delete markers[id]; }
+      });
+      Object.entries(membersData).forEach(([id, m]) => {
+        if (typeof m.lat !== 'number' || typeof m.lng !== 'number') return;
+        const st = roleStyle(m.role);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="pin" style="background:${st.color}">${st.label}</div>`,
+          iconSize: [32, 32], iconAnchor: [16, 16]
+        });
+        const popup = `<b>${m.name}</b> (${m.role})<br>${m.status || 'Normal'}`;
+        if (markers[id]) markers[id].setLatLng([m.lat, m.lng]).setIcon(icon).setPopupContent(popup);
+        else markers[id] = L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(popup);
+      });
+    }
+
+    function updateDistanceBadge() {
+      const list = Object.values(membersData);
+      const badge = document.getElementById('distBadge');
+      const me = membersData[myUid];
+      const rc = list.find(m => m.role === 'RC') || me;
+      if (!me || !rc || !map) { badge.textContent = 'Menunggu anggota...'; return; }
+      const dist = Math.round(map.distance([me.lat, me.lng], [rc.lat, rc.lng]));
+      const over = dist > roomMaxDistance;
+      badge.textContent = over ? `Tertinggal ${dist} m dari RC (Max ${roomMaxDistance}m)` : `Jarak ke RC: ${dist} m - Aman`;
+      badge.classList.toggle('warn', over);
+    }
+
+    function setMyStatus(st) {
+      myStatus = st;
+      document.getElementById('myStatusText').textContent = 'Status: ' + st;
+      if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ status: st, lastSeen: Date.now() });
+    }
+
+    function focusMember(id) {
+      const m = membersData[id];
+      if (!m || !map) return;
+      map.flyTo([m.lat, m.lng], 16);
+      if (markers[id]) markers[id].openPopup();
+    }
+
+    function renderMembers() {
+      const el = document.getElementById('memberList');
+      const entries = Object.entries(membersData);
+      el.innerHTML = entries.map(([id, m]) => {
+        const ago = Math.max(0, Math.round((Date.now() - (m.lastSeen || Date.now())) / 1000));
+        const tag = id === myUid ? ' (Kamu)' : '';
+        return `<div class="member-chip" onclick="focusMember('${id}')"><b>${m.name}${tag}</b><small>${m.role} - ${m.status || 'Normal'} - ${ago}s</small></div>`;
+      }).join('');
+    }
+
+    loadRecent();
+  </script>
+</body>
+</html>
