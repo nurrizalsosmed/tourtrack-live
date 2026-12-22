@@ -97,12 +97,17 @@
       background: #0c0c0f; border: 1px solid #27272a; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
     }
     .avatar {
-      width: 42px; height: 42px; border-radius: 10px;
+      width: 44px; height: 44px; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 950; font-size: 13px; color: #09090b; background: #f59e0b; flex-shrink: 0;
+      font-weight: 950; font-size: 13px; color: #09090b; background: #f59e0b; flex-shrink: 0; overflow: hidden;
     }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
     .role-banner b { display: block; font-size: 13px; color: #fff; }
     .role-banner small { font-size: 11px; color: #a1a1aa; }
+
+    .photo-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .btn-photo { padding: 9px 12px; border-radius: 10px; border: 1px solid #3f3f46; background: #18181b; color: #fde047; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .btn-photo.clear { color: #fca5a5; border-color: #7f1d1d; }
 
     label { display: block; font-size: 10.5px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
     input[type="text"], input[type="password"] {
@@ -182,12 +187,14 @@
     .members-title { font-size: 11px; color: #a1a1aa; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; }
     .member-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
     .member-chip { min-width: 156px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; }
-    .member-top { cursor: pointer; }
+    .member-top { cursor: pointer; display: flex; gap: 8px; align-items: center; }
+    .member-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #facc15; background: #18181b; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; }
     .member-chip b { display: block; font-size: 13px; color: #fff; }
     .member-chip small { font-size: 10.5px; color: #a1a1aa; display: block; }
     .maps-link { display: inline-block; text-align: center; padding: 5px 8px; border-radius: 7px; background: rgba(37,99,235,0.22); border: 1px solid #3b82f6; color: #93c5fd; font-size: 10.5px; font-weight: 800; text-decoration: none; }
 
     .pin { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.6); }
+    .pin-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.65); background: #18181b; display: block; }
     .wp-pin { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 950; color: #09090b; background: #facc15; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.65); }
   </style>
 </head>
@@ -198,7 +205,7 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION v1.6</div>
+          <div class="ver">CLUB EDITION v1.7</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
         <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & PTT WebRTC.</p>
@@ -235,6 +242,13 @@
 
         <label>Nama Panggilan</label>
         <input type="text" id="userName" placeholder="Contoh: Rizal, Bima, Andi..." />
+
+        <label>Foto Profil</label>
+        <div class="photo-row">
+          <input type="file" id="avatarInput" accept="image/*" class="hidden" onchange="handleAvatarPick(event)" />
+          <button type="button" class="btn-photo" onclick="document.getElementById('avatarInput').click()">Pilih Foto</button>
+          <button type="button" class="btn-photo clear" id="btnClearAvatar" onclick="clearAvatar()">Hapus Foto</button>
+        </div>
 
         <label>Pilih Peran (Role)</label>
         <div class="roles">
@@ -355,10 +369,13 @@
       ]
     };
 
+    const AVATAR_KEY = 'tourtrack_avatar_v1';
+
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
     let myRole = 'RC';
+    let myAvatar = '';
     let mode = 'create';
     let map;
     let markers = {};
@@ -393,6 +410,72 @@
     let speakerMuted = false;
     let pttHolding = false;
     let addedCandidateKeys = new Set();
+
+    function loadAvatar() {
+      try {
+        myAvatar = localStorage.getItem(AVATAR_KEY) || '';
+      } catch (_) {}
+      renderRoleAvatar();
+    }
+
+    function compressImageToDataUrl(file, size = 128, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAvatarPick(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        myAvatar = await compressImageToDataUrl(file);
+        localStorage.setItem(AVATAR_KEY, myAvatar);
+        renderRoleAvatar();
+        if (currentRoom) {
+          db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ photo: myAvatar, lastSeen: Date.now() });
+        }
+      } catch (_) {
+        setMsg('Gagal memproses foto profil.');
+      }
+    }
+
+    function clearAvatar() {
+      myAvatar = '';
+      localStorage.removeItem(AVATAR_KEY);
+      document.getElementById('avatarInput').value = '';
+      renderRoleAvatar();
+      if (currentRoom) {
+        db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ photo: null, lastSeen: Date.now() });
+      }
+    }
+
+    function renderRoleAvatar() {
+      const el = document.getElementById('roleAvatar');
+      if (!el) return;
+      if (myAvatar) {
+        el.innerHTML = `<img src="${myAvatar}" alt="Foto Profil" />`;
+      } else {
+        el.textContent = myRole === 'Sweeper' ? 'SW' : myRole === 'Rider' ? 'RD' : 'RC';
+      }
+    }
 
     async function loadBattery() {
       try {
@@ -488,7 +571,6 @@
       document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
       el.classList.add('active');
       document.getElementById('statRole').textContent = role;
-      document.getElementById('roleAvatar').textContent = role === 'Sweeper' ? 'SW' : role === 'Rider' ? 'RD' : 'RC';
       const meta = {
         RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' },
         Sweeper: { title: 'Sweeper Penutup', desc: 'Mengawal barisan belakang & cek yang tertinggal', bg: '#ef4444' },
@@ -497,6 +579,7 @@
       document.getElementById('roleTitle').textContent = meta.title;
       document.getElementById('roleDesc').textContent = meta.desc;
       document.getElementById('roleAvatar').style.background = meta.bg;
+      renderRoleAvatar();
     }
 
     function switchTab(t) {
@@ -648,7 +731,7 @@
       const memberRef = db.ref('rooms/' + code + '/members/' + myUid);
       memberRef.onDisconnect().remove();
       memberRef.set({
-        name: myName, role: myRole, status: myStatus,
+        name: myName, role: myRole, status: myStatus, photo: myAvatar || null,
         lat: -6.306, lng: 107.302, speedKmh: 0, battery: myBattery, lastSeen: Date.now()
       });
 
@@ -992,10 +1075,13 @@
       Object.entries(membersData).forEach(([id, m]) => {
         if (typeof m.lat !== 'number' || typeof m.lng !== 'number') return;
         const st = roleStyle(m.role);
+        const html = m.photo
+          ? `<img class="pin-photo" src="${m.photo}" alt="${m.name || 'Rider'}" />`
+          : `<div class="pin" style="background:${st.color}">${st.label}</div>`;
         const icon = L.divIcon({
           className: '',
-          html: `<div class="pin" style="background:${st.color}">${st.label}</div>`,
-          iconSize: [32, 32], iconAnchor: [16, 16]
+          html,
+          iconSize: [34, 34], iconAnchor: [17, 17]
         });
         const spd = typeof m.speedKmh === 'number' ? ` • ${m.speedKmh} km/j` : '';
         const popup = `<b>${m.name}</b> (${m.role})${spd}<br>${m.status || 'Normal'}`;
@@ -1044,15 +1130,22 @@
         const tag = id === myUid ? ' (Kamu)' : '';
         const spd = typeof m.speedKmh === 'number' ? `${m.speedKmh}km/j` : '0km/j';
         const bat = typeof m.battery === 'number' ? ` • ${m.battery}%` : '';
+        const st = roleStyle(m.role);
+        const avatarHtml = m.photo
+          ? `<img class="member-avatar" src="${m.photo}" alt="${m.name || 'Rider'}" />`
+          : `<div class="member-avatar" style="background:${st.color}">${st.label}</div>`;
         const gmaps = (typeof m.lat === 'number' && typeof m.lng === 'number')
           ? `<a class="maps-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}">Google Maps</a>`
           : '';
         return `
           <div class="member-chip">
             <div class="member-top" onclick="focusMember('${id}')">
-              <b>${m.name}${tag}</b>
-              <small>${m.role} • ${spd}${bat}</small>
-              <small>${m.status || 'Normal'} • ${ago}s</small>
+              ${avatarHtml}
+              <div>
+                <b>${m.name}${tag}</b>
+                <small>${m.role} • ${spd}${bat}</small>
+                <small>${m.status || 'Normal'} • ${ago}s</small>
+              </div>
             </div>
             ${gmaps}
           </div>
@@ -1060,6 +1153,7 @@
       }).join('');
     }
 
+    loadAvatar();
     loadBattery();
     loadRecent();
 
