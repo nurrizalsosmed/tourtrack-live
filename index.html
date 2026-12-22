@@ -152,6 +152,15 @@
     .speed-pill { color: #fde047; border-color: rgba(250,204,21,0.45); }
     .wp-pill { color: #93c5fd; border-color: rgba(59,130,246,0.5); }
 
+    .sos-banner {
+      position: absolute; top: 112px; left: 12px; right: 12px; z-index: 600;
+      background: #991b1b; border: 2px solid #fca5a5; color: #fff;
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 900;
+      text-align: center; box-shadow: 0 8px 24px rgba(153,27,27,0.65);
+      animation: sosFlash 0.65s alternate infinite;
+    }
+    @keyframes sosFlash { from { opacity: 1; } to { opacity: 0.65; } }
+
     .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 12px 14px 16px; }
     .ptt-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: stretch; }
     .ptt-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #f59e0b; background: #b45309; color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; user-select: none; touch-action: none; }
@@ -185,7 +194,7 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION v1.3</div>
+          <div class="ver">CLUB EDITION v1.4</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
         <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & HT.</p>
@@ -216,7 +225,7 @@
           <div class="avatar" id="roleAvatar">RC</div>
           <div>
             <b id="roleTitle">Road Captain (RC)</b>
-            <small id="roleDesc">Acuan jarak utama & pemimpin barisan</small>
+            <small id="roleDesc">Acuan jarak utama, pemimpin barisan & set tikum</small>
           </div>
         </div>
 
@@ -289,6 +298,10 @@
       <div class="hud-pill wp-pill" id="wpBadge">Tikum: -</div>
     </div>
 
+    <div class="sos-banner hidden" id="sosBanner" onclick="dismissSosBanner()">
+      <span id="sosBannerText">SOS!</span> (Ketuk untuk tutup)
+    </div>
+
     <div id="map"></div>
 
     <div class="bottom-panel">
@@ -354,12 +367,11 @@
     let pttRef = null;
     let centeredOnce = false;
 
-    // Alert cooldowns
+    let sosSeenMap = {};
     let lastSosAlertAt = 0;
     let lastGapAlertAt = 0;
     let audioCtx = null;
 
-    // PTT state
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecording = false;
@@ -378,29 +390,40 @@
       } catch (_) {}
     }
 
-    function playAlertBeep(kind = 'gap') {
-      if (muted) return;
+    function unlockAudio() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = kind === 'sos' ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(kind === 'sos' ? 920 : 660, now);
-        osc.frequency.setValueAtTime(kind === 'sos' ? 1180 : 520, now + 0.16);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.44);
       } catch (_) {}
+    }
+
+    function playAlertBeep(kind = 'gap') {
+      unlockAudio();
+      if (!muted && audioCtx) {
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = kind === 'sos' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(kind === 'sos' ? 920 : 660, now);
+          osc.frequency.setValueAtTime(kind === 'sos' ? 1180 : 520, now + 0.16);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.52);
+        } catch (_) {}
+      }
       try {
         if (navigator.vibrate) {
-          navigator.vibrate(kind === 'sos' ? [250, 120, 250, 120, 400] : [180, 100, 180]);
+          navigator.vibrate(kind === 'sos' ? [300, 120, 300, 120, 450] : [180, 100, 180]);
         }
       } catch (_) {}
+    }
+
+    function dismissSosBanner() {
+      document.getElementById('sosBanner').classList.add('hidden');
     }
 
     function syncDistSlider() {
@@ -480,6 +503,7 @@
     function setMsg(text) { document.getElementById('lobbyMsg').textContent = text; }
 
     async function enterRoom() {
+      unlockAudio();
       myName = document.getElementById('userName').value.trim() || 'Riderku';
       const btn = document.getElementById('btnEnter');
       btn.disabled = true;
@@ -553,6 +577,8 @@
       currentRoom = code;
       centeredOnce = false;
       pinMode = false;
+      sosSeenMap = {};
+      dismissSosBanner();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       roomEnteredAt = Date.now();
@@ -665,12 +691,28 @@
 
     function checkSosAlerts() {
       const now = Date.now();
-      if (now - lastSosAlertAt < 12000) return;
-      const sosMember = Object.entries(membersData).find(([id, m]) => id !== myUid && (m.status || '').includes('SOS'));
-      if (sosMember) {
-        lastSosAlertAt = now;
-        playAlertBeep('sos');
-        document.getElementById('pttInfo').textContent = `ALERT SOS dari ${sosMember[1].name}!`;
+      let triggeredBy = null;
+
+      Object.entries(membersData).forEach(([id, m]) => {
+        const isSos = (m.status || '').includes('SOS');
+        if (id === myUid) return;
+        if (isSos && !sosSeenMap[id]) {
+          sosSeenMap[id] = true;
+          triggeredBy = m.name || 'Anggota';
+        } else if (!isSos) {
+          sosSeenMap[id] = false;
+        }
+      });
+
+      if (triggeredBy) {
+        const banner = document.getElementById('sosBanner');
+        document.getElementById('sosBannerText').textContent = `SOS! ${triggeredBy} butuh bantuan`;
+        banner.classList.remove('hidden');
+        document.getElementById('pttInfo').textContent = `ALERT SOS dari ${triggeredBy}!`;
+        if (now - lastSosAlertAt > 4000) {
+          lastSosAlertAt = now;
+          playAlertBeep('sos');
+        }
       }
     }
 
@@ -697,12 +739,14 @@
 
     function toggleMute() {
       muted = !muted;
+      if (!muted) unlockAudio();
       const btn = document.getElementById('muteBtn');
       btn.textContent = muted ? 'Muted' : 'Auto-Play ON';
       btn.classList.toggle('muted', muted);
     }
 
     async function startPtt() {
+      unlockAudio();
       if (isRecording || !currentRoom) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         document.getElementById('pttInfo').textContent = 'Browser tidak mendukung mikrofon';
@@ -763,9 +807,10 @@
       if (pttRef) { pttRef.off(); pttRef = null; }
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).remove();
       Object.values(markers).forEach(m => map.removeLayer(m));
-      markers = {}; membersData = {}; waypointData = null; currentRoom = null;
+      markers = {}; membersData = {}; waypointData = null; sosSeenMap = {}; currentRoom = null;
       if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
       if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
+      dismissSosBanner();
       loadRecent();
       document.getElementById('mapScreen').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
@@ -815,6 +860,7 @@
     }
 
     function setMyStatus(st) {
+      unlockAudio();
       myStatus = st;
       document.getElementById('myStatusText').textContent = 'Status: ' + st;
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).update({ status: st, lastSeen: Date.now() });
