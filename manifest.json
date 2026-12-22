@@ -1,6 +1,6 @@
 {
   "name": "TourTrack Live",
-  "short_name": "TourTrack",
+  "short_name": "TourTrac",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
