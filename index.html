@@ -136,13 +136,21 @@
     #mapScreen { position: relative; height: 100dvh; width: 100vw; }
     #map { height: 100%; width: 100%; z-index: 1; background: #18181b; }
 
-    .top-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; background: rgba(12, 12, 15, 0.93); backdrop-filter: blur(8px); border: 1px solid #3f3f46; border-left: 4px solid #f59e0b; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .room-info h2 { font-size: 15px; color: #fff; }
-    .room-info span { font-size: 12px; color: #facc15; font-weight: 700; }
-    .btn-exit { padding: 7px 12px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .top-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; background: rgba(12, 12, 15, 0.93); backdrop-filter: blur(8px); border: 1px solid #3f3f46; border-left: 4px solid #f59e0b; border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .room-info { min-width: 0; }
+    .room-info h2 { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room-info span { font-size: 11px; color: #facc15; font-weight: 700; }
+    .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-pin { padding: 7px 9px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .btn-pin.active { background: #dc2626; border-color: #fca5a5; color: #fff; }
+    .btn-exit { padding: 7px 10px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11px; font-weight: 700; cursor: pointer; }
 
-    .dist-badge { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 500; background: #14532d; color: #bbf7d0; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid #22c55e; white-space: nowrap; }
+    .hud-row { position: absolute; top: 74px; left: 12px; right: 12px; z-index: 500; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+    .hud-pill { background: rgba(12, 12, 15, 0.92); border: 1px solid #3f3f46; color: #fafafa; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .dist-badge.ok { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
     .dist-badge.warn { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+    .speed-pill { color: #fde047; border-color: rgba(250,204,21,0.45); }
+    .wp-pill { color: #93c5fd; border-color: rgba(59,130,246,0.5); }
 
     .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 12px 14px 16px; }
     .ptt-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: stretch; }
@@ -160,11 +168,14 @@
 
     .members-title { font-size: 11px; color: #a1a1aa; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; }
     .member-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .member-chip { min-width: 128px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; cursor: pointer; flex-shrink: 0; }
+    .member-chip { min-width: 156px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; }
+    .member-top { cursor: pointer; }
     .member-chip b { display: block; font-size: 13px; color: #fff; }
-    .member-chip small { font-size: 11px; color: #a1a1aa; }
+    .member-chip small { font-size: 10.5px; color: #a1a1aa; display: block; }
+    .maps-link { display: inline-block; text-align: center; padding: 5px 8px; border-radius: 7px; background: rgba(37,99,235,0.22); border: 1px solid #3b82f6; color: #93c5fd; font-size: 10.5px; font-weight: 800; text-decoration: none; }
 
     .pin { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.6); }
+    .wp-pin { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 950; color: #09090b; background: #facc15; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.65); }
   </style>
 </head>
 <body>
@@ -174,15 +185,15 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION</div>
+          <div class="ver">CLUB EDITION v1.3</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
-        <p>Komando barisan touring privat: radar koordinat real-time, alert jarak RC, dan HT suara instan.</p>
+        <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & HT.</p>
         <div class="chips">
-          <span class="chip">Convoy GPS</span>
-          <span class="chip">Locked Room</span>
+          <span class="chip">Tikum Pin</span>
+          <span class="chip">SOS Beep</span>
+          <span class="chip">Speed & Maps</span>
           <span class="chip">PTT Radio</span>
-          <span class="chip">SOS Alert</span>
         </div>
       </div>
 
@@ -266,10 +277,18 @@
         <h2 id="activeRoomTitle">Sunmori Karawang</h2>
         <span id="activeRoomCode">TRG-884</span>
       </div>
-      <button class="btn-exit" onclick="exitRoom()">Keluar</button>
+      <div class="top-actions">
+        <button type="button" class="btn-pin" id="btnPinMode" onclick="togglePinMode()">Set Tikum</button>
+        <button type="button" class="btn-exit" onclick="exitRoom()">Keluar</button>
+      </div>
     </div>
 
-    <div class="dist-badge" id="distBadge">Menunggu GPS...</div>
+    <div class="hud-row">
+      <div class="hud-pill dist-badge ok" id="distBadge">GPS...</div>
+      <div class="hud-pill speed-pill" id="speedBadge">0 km/j</div>
+      <div class="hud-pill wp-pill" id="wpBadge">Tikum: -</div>
+    </div>
+
     <div id="map"></div>
 
     <div class="bottom-panel">
@@ -317,17 +336,30 @@
     let map;
     let markers = {};
     let membersData = {};
+    let waypointData = null;
+    let wpMarker = null;
+    let wpLine = null;
+    let pinMode = false;
     let roomMaxDistance = 500;
     let currentRoom = null;
     let myUid = 'u_' + Math.random().toString(36).slice(2, 10);
     let myName = 'Riderku';
     let myStatus = 'Normal';
+    let mySpeedKmh = 0;
+    let myBattery = null;
     let watchId = null;
     let roomRef = null;
     let metaRef = null;
+    let wpRef = null;
     let pttRef = null;
     let centeredOnce = false;
 
+    // Alert cooldowns
+    let lastSosAlertAt = 0;
+    let lastGapAlertAt = 0;
+    let audioCtx = null;
+
+    // PTT state
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecording = false;
@@ -335,6 +367,41 @@
     let muted = false;
     let lastPlayedId = null;
     let roomEnteredAt = 0;
+
+    async function loadBattery() {
+      try {
+        if (navigator.getBattery) {
+          const bat = await navigator.getBattery();
+          myBattery = Math.round(bat.level * 100);
+          bat.addEventListener('levelchange', () => { myBattery = Math.round(bat.level * 100); });
+        }
+      } catch (_) {}
+    }
+
+    function playAlertBeep(kind = 'gap') {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = kind === 'sos' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(kind === 'sos' ? 920 : 660, now);
+        osc.frequency.setValueAtTime(kind === 'sos' ? 1180 : 520, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      } catch (_) {}
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(kind === 'sos' ? [250, 120, 250, 120, 400] : [180, 100, 180]);
+        }
+      } catch (_) {}
+    }
 
     function syncDistSlider() {
       const val = Number(document.getElementById('maxDistInput').value || 500);
@@ -356,9 +423,7 @@
     }
 
     function saveRecent(code, title) {
-      try {
-        localStorage.setItem('tourtrack_recent', JSON.stringify({ code, title, name: myName }));
-      } catch (_) {}
+      try { localStorage.setItem('tourtrack_recent', JSON.stringify({ code, title, name: myName })); } catch (_) {}
     }
 
     function fillRecent() {
@@ -371,8 +436,7 @@
     }
 
     function randomCode() {
-      const n = Math.floor(100 + Math.random() * 900);
-      document.getElementById('createCode').value = 'TRG-' + n;
+      document.getElementById('createCode').value = 'TRG-' + Math.floor(100 + Math.random() * 900);
     }
 
     function togglePass(id, btn) {
@@ -388,13 +452,11 @@
       el.classList.add('active');
       document.getElementById('statRole').textContent = role;
       document.getElementById('roleAvatar').textContent = role === 'Sweeper' ? 'SW' : role === 'Rider' ? 'RD' : 'RC';
-
       const meta = {
-        RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama & pemimpin barisan', bg: '#f59e0b' },
+        RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' },
         Sweeper: { title: 'Sweeper Penutup', desc: 'Mengawal barisan belakang & cek yang tertinggal', bg: '#ef4444' },
         Rider: { title: 'Rider Peserta', desc: 'Ikut rombongan, kirim status & HT cepat', bg: '#eab308' }
       }[role];
-
       document.getElementById('roleTitle').textContent = meta.title;
       document.getElementById('roleDesc').textContent = meta.desc;
       document.getElementById('roleAvatar').style.background = meta.bg;
@@ -415,9 +477,7 @@
       return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    function setMsg(text) {
-      document.getElementById('lobbyMsg').textContent = text;
-    }
+    function setMsg(text) { document.getElementById('lobbyMsg').textContent = text; }
 
     async function enterRoom() {
       myName = document.getElementById('userName').value.trim() || 'Riderku';
@@ -431,13 +491,11 @@
           const code = (document.getElementById('createCode').value || '').trim().toUpperCase();
           const pass = document.getElementById('createPass').value;
           const maxDist = Number(document.getElementById('maxDistInput').value || 500);
-
           if (!code || pass.length < 4) {
             setMsg('Isi Kode Room dan Password minimal 4 karakter.');
             btn.disabled = false;
             return;
           }
-
           const ref = db.ref('rooms/' + code);
           const snap = await ref.once('value');
           if (snap.exists()) {
@@ -445,7 +503,6 @@
             btn.disabled = false;
             return;
           }
-
           const passwordHash = await hashPass(pass);
           await ref.set({ name: title, passwordHash, maxDistance: maxDist, createdAt: Date.now() });
           roomMaxDistance = maxDist;
@@ -454,13 +511,11 @@
         } else {
           const code = (document.getElementById('joinCode').value || '').trim().toUpperCase();
           const pass = document.getElementById('joinPass').value;
-
           if (!code || !pass) {
             setMsg('Masukkan Kode Room dan Password.');
             btn.disabled = false;
             return;
           }
-
           const ref = db.ref('rooms/' + code);
           const snap = await ref.once('value');
           if (!snap.exists()) {
@@ -468,7 +523,6 @@
             btn.disabled = false;
             return;
           }
-
           const roomData = snap.val();
           const inputHash = await hashPass(pass);
           if (roomData.passwordHash !== inputHash) {
@@ -476,7 +530,6 @@
             btn.disabled = false;
             return;
           }
-
           roomMaxDistance = Number(roomData.maxDistance || 500);
           document.getElementById('statDist').textContent = roomMaxDistance + ' m';
           const title = roomData.name || 'Room Touring';
@@ -489,9 +542,19 @@
       btn.disabled = false;
     }
 
+    function togglePinMode() {
+      pinMode = !pinMode;
+      const btn = document.getElementById('btnPinMode');
+      btn.classList.toggle('active', pinMode);
+      btn.textContent = pinMode ? 'Tap Peta...' : 'Set Tikum';
+    }
+
     function openMapScreen(code, title) {
       currentRoom = code;
       centeredOnce = false;
+      pinMode = false;
+      document.getElementById('btnPinMode').classList.remove('active');
+      document.getElementById('btnPinMode').textContent = 'Set Tikum';
       roomEnteredAt = Date.now();
       setMsg('');
       document.getElementById('activeRoomTitle').textContent = title;
@@ -502,6 +565,14 @@
       if (!map) {
         map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 15);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+        map.on('click', async e => {
+          if (!pinMode || !currentRoom) return;
+          const payload = { lat: e.latlng.lat, lng: e.latlng.lng, setBy: myName, updatedAt: Date.now() };
+          await db.ref('rooms/' + currentRoom + '/waypoint').set(payload);
+          pinMode = false;
+          document.getElementById('btnPinMode').classList.remove('active');
+          document.getElementById('btnPinMode').textContent = 'Set Tikum';
+        });
       }
       setTimeout(() => map.invalidateSize(), 150);
 
@@ -515,9 +586,18 @@
         }
       });
 
+      wpRef = db.ref('rooms/' + code + '/waypoint');
+      wpRef.on('value', snap => {
+        waypointData = snap.val() || null;
+        renderWaypoint();
+      });
+
       const memberRef = db.ref('rooms/' + code + '/members/' + myUid);
       memberRef.onDisconnect().remove();
-      memberRef.set({ name: myName, role: myRole, status: myStatus, lat: -6.306, lng: 107.302, lastSeen: Date.now() });
+      memberRef.set({
+        name: myName, role: myRole, status: myStatus,
+        lat: -6.306, lng: 107.302, speedKmh: 0, battery: myBattery, lastSeen: Date.now()
+      });
 
       roomRef = db.ref('rooms/' + code + '/members');
       roomRef.on('value', snap => {
@@ -525,6 +605,8 @@
         syncMarkers();
         renderMembers();
         updateDistanceBadge();
+        renderWaypoint();
+        checkSosAlerts();
       });
 
       setupPttListener(code);
@@ -532,8 +614,12 @@
       if (navigator.geolocation) {
         watchId = navigator.geolocation.watchPosition(
           pos => {
-            const { latitude, longitude } = pos.coords;
-            memberRef.update({ lat: latitude, lng: longitude, lastSeen: Date.now() });
+            const { latitude, longitude, speed } = pos.coords;
+            mySpeedKmh = typeof speed === 'number' && !Number.isNaN(speed) ? Math.max(0, Math.round(speed * 3.6)) : 0;
+            document.getElementById('speedBadge').textContent = `${mySpeedKmh} km/j`;
+            memberRef.update({
+              lat: latitude, lng: longitude, speedKmh: mySpeedKmh, battery: myBattery, lastSeen: Date.now()
+            });
             if (!centeredOnce) {
               map.setView([latitude, longitude], 15);
               centeredOnce = true;
@@ -542,6 +628,49 @@
           () => {},
           { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
         );
+      }
+    }
+
+    function renderWaypoint() {
+      const wpBadge = document.getElementById('wpBadge');
+      if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
+      if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
+
+      if (!waypointData || typeof waypointData.lat !== 'number') {
+        wpBadge.textContent = 'Tikum: -';
+        return;
+      }
+
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="wp-pin">TK</div>`,
+        iconSize: [34, 34], iconAnchor: [17, 17]
+      });
+      wpMarker = L.marker([waypointData.lat, waypointData.lng], { icon })
+        .addTo(map)
+        .bindPopup(`<b>Titik Kumpul</b><br>Oleh: ${waypointData.setBy || 'RC'}`);
+
+      const me = membersData[myUid];
+      if (me && typeof me.lat === 'number' && map) {
+        const dist = Math.round(map.distance([me.lat, me.lng], [waypointData.lat, waypointData.lng]));
+        const kmText = dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${dist} m`;
+        wpBadge.textContent = `Tikum: ${kmText}`;
+        wpLine = L.polyline([[me.lat, me.lng], [waypointData.lat, waypointData.lng]], {
+          color: '#facc15', weight: 3, dashArray: '6, 8'
+        }).addTo(map);
+      } else {
+        wpBadge.textContent = 'Tikum: Aktif';
+      }
+    }
+
+    function checkSosAlerts() {
+      const now = Date.now();
+      if (now - lastSosAlertAt < 12000) return;
+      const sosMember = Object.entries(membersData).find(([id, m]) => id !== myUid && (m.status || '').includes('SOS'));
+      if (sosMember) {
+        lastSosAlertAt = now;
+        playAlertBeep('sos');
+        document.getElementById('pttInfo').textContent = `ALERT SOS dari ${sosMember[1].name}!`;
       }
     }
 
@@ -554,21 +683,15 @@
         document.getElementById('pttLast').textContent = `Dari: ${pkt.sender}`;
         if (pkt.senderUid === myUid) return;
         if (pkt.id === lastPlayedId || (pkt.sentAt || 0) < roomEnteredAt - 1000) return;
-
         lastPlayedId = pkt.id;
         if (muted) {
           document.getElementById('pttInfo').textContent = `Pesan suara dari ${pkt.sender} (Muted)`;
           return;
         }
-
         const audio = new Audio(pkt.audio);
         document.getElementById('pttInfo').textContent = `Memutar suara ${pkt.sender}...`;
-        audio.play().catch(() => {
-          document.getElementById('pttInfo').textContent = 'Ketuk HT untuk izinkan audio';
-        });
-        audio.onended = () => {
-          document.getElementById('pttInfo').textContent = 'Intercom siap (maks 8 detik)';
-        };
+        audio.play().catch(() => { document.getElementById('pttInfo').textContent = 'Ketuk HT untuk izinkan audio'; });
+        audio.onended = () => { document.getElementById('pttInfo').textContent = 'Intercom siap (maks 8 detik)'; };
       });
     }
 
@@ -585,7 +708,6 @@
         document.getElementById('pttInfo').textContent = 'Browser tidak mendukung mikrofon';
         return;
       }
-
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioChunks = [];
@@ -594,26 +716,17 @@
         mediaRecorder.onstop = async () => {
           stream.getTracks().forEach(t => t.stop());
           const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-          if (blob.size < 1000) {
-            document.getElementById('pttInfo').textContent = 'Suara terlalu pendek';
-            return;
-          }
-          if (blob.size > 450000) {
-            document.getElementById('pttInfo').textContent = 'Audio terlalu besar, bicara lebih singkat';
-            return;
-          }
-
+          if (blob.size < 1000) { document.getElementById('pttInfo').textContent = 'Suara terlalu pendek'; return; }
+          if (blob.size > 450000) { document.getElementById('pttInfo').textContent = 'Audio terlalu besar'; return; }
           const reader = new FileReader();
           reader.onloadend = async () => {
-            const pktId = 'ptt_' + Date.now() + '_' + myUid;
             await db.ref('rooms/' + currentRoom + '/ptt').set({
-              id: pktId, senderUid: myUid, sender: myName, audio: reader.result, sentAt: Date.now()
+              id: 'ptt_' + Date.now() + '_' + myUid, senderUid: myUid, sender: myName, audio: reader.result, sentAt: Date.now()
             });
             document.getElementById('pttInfo').textContent = 'Terkirim ke room!';
           };
           reader.readAsDataURL(blob);
         };
-
         mediaRecorder.start();
         isRecording = true;
         const btn = document.getElementById('pttBtn');
@@ -646,10 +759,13 @@
       if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
       if (roomRef) { roomRef.off(); roomRef = null; }
       if (metaRef) { metaRef.off(); metaRef = null; }
+      if (wpRef) { wpRef.off(); wpRef = null; }
       if (pttRef) { pttRef.off(); pttRef = null; }
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).remove();
       Object.values(markers).forEach(m => map.removeLayer(m));
-      markers = {}; membersData = {}; currentRoom = null;
+      markers = {}; membersData = {}; waypointData = null; currentRoom = null;
+      if (wpMarker) { map.removeLayer(wpMarker); wpMarker = null; }
+      if (wpLine) { map.removeLayer(wpLine); wpLine = null; }
       loadRecent();
       document.getElementById('mapScreen').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
@@ -674,7 +790,8 @@
           html: `<div class="pin" style="background:${st.color}">${st.label}</div>`,
           iconSize: [32, 32], iconAnchor: [16, 16]
         });
-        const popup = `<b>${m.name}</b> (${m.role})<br>${m.status || 'Normal'}`;
+        const spd = typeof m.speedKmh === 'number' ? ` • ${m.speedKmh} km/j` : '';
+        const popup = `<b>${m.name}</b> (${m.role})${spd}<br>${m.status || 'Normal'}`;
         if (markers[id]) markers[id].setLatLng([m.lat, m.lng]).setIcon(icon).setPopupContent(popup);
         else markers[id] = L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(popup);
       });
@@ -685,11 +802,16 @@
       const badge = document.getElementById('distBadge');
       const me = membersData[myUid];
       const rc = list.find(m => m.role === 'RC') || me;
-      if (!me || !rc || !map) { badge.textContent = 'Menunggu anggota...'; return; }
+      if (!me || !rc || !map) { badge.textContent = 'GPS...'; return; }
       const dist = Math.round(map.distance([me.lat, me.lng], [rc.lat, rc.lng]));
       const over = dist > roomMaxDistance;
-      badge.textContent = over ? `Tertinggal ${dist} m dari RC (Max ${roomMaxDistance}m)` : `Jarak ke RC: ${dist} m - Aman`;
+      badge.textContent = over ? `Tertinggal ${dist} m` : `RC ${dist} m`;
       badge.classList.toggle('warn', over);
+      badge.classList.toggle('ok', !over);
+      if (over && Date.now() - lastGapAlertAt > 20000) {
+        lastGapAlertAt = Date.now();
+        playAlertBeep('gap');
+      }
     }
 
     function setMyStatus(st) {
@@ -711,10 +833,25 @@
       el.innerHTML = entries.map(([id, m]) => {
         const ago = Math.max(0, Math.round((Date.now() - (m.lastSeen || Date.now())) / 1000));
         const tag = id === myUid ? ' (Kamu)' : '';
-        return `<div class="member-chip" onclick="focusMember('${id}')"><b>${m.name}${tag}</b><small>${m.role} - ${m.status || 'Normal'} - ${ago}s</small></div>`;
+        const spd = typeof m.speedKmh === 'number' ? `${m.speedKmh}km/j` : '0km/j';
+        const bat = typeof m.battery === 'number' ? ` • ${m.battery}%` : '';
+        const gmaps = (typeof m.lat === 'number' && typeof m.lng === 'number')
+          ? `<a class="maps-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}">Google Maps</a>`
+          : '';
+        return `
+          <div class="member-chip">
+            <div class="member-top" onclick="focusMember('${id}')">
+              <b>${m.name}${tag}</b>
+              <small>${m.role} • ${spd}${bat}</small>
+              <small>${m.status || 'Normal'} • ${ago}s</small>
+            </div>
+            ${gmaps}
+          </div>
+        `;
       }).join('');
     }
 
+    loadBattery();
     loadRecent();
   </script>
 </body>
