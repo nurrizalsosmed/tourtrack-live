@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.nurrizalsosmed.tourtracklive",
+        "sha256_cert_fingerprints": ["26:6C:28:27:63:0A:45:3B:38:7C:AA:56:59:F7:72:70:00:5B:2E:FB:95:92:B1:14:00:E6:0B:54:9C:7F:13:50"]
+      }
+    }]
