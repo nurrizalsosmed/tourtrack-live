@@ -198,7 +198,7 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION v1.5</div>
+          <div class="ver">CLUB EDITION v1.6</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
         <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & PTT WebRTC.</p>
@@ -213,7 +213,7 @@
       <div class="stats">
         <div class="stat"><b id="statRole">RC</b><small>Role</small></div>
         <div class="stat"><b id="statDist">500 m</b><small>Batas Jarak</small></div>
-        <div class="stat"><b>15 dtk</b><small>Maks PTT</small></div>
+        <div class="stat"><b>Unlimited</b><small>Durasi PTT</small></div>
       </div>
 
       <div class="recent-box hidden" id="recentBox">
@@ -315,7 +315,7 @@
         <button type="button" class="mute-btn" id="muteBtn" onclick="toggleAudioOut()">Speaker ON</button>
       </div>
       <div class="ptt-status">
-        <span id="pttInfo">PTT WebRTC siap (tekan & tahan)</span>
+        <span id="pttInfo">PTT WebRTC siap (unlimited, tekan & tahan)</span>
         <span id="pttPeerCount">Peer: 0</span>
       </div>
 
@@ -392,7 +392,6 @@
     let rtcPeersRef = null;
     let speakerMuted = false;
     let pttHolding = false;
-    let pttMaxTimer = null;
     let addedCandidateKeys = new Set();
 
     async function loadBattery() {
@@ -906,14 +905,12 @@
       const btn = document.getElementById('pttBtn');
       btn.classList.add('recording');
       btn.textContent = 'Lepas untuk Matikan Mic...';
-      document.getElementById('pttInfo').textContent = 'PTT ON — berbicara live';
+      document.getElementById('pttInfo').textContent = 'PTT ON — berbicara live (unlimited)';
 
       try {
         await ensurePttMic();
         await syncRtcMesh(membersData);
         setPttMicLive(true);
-        clearTimeout(pttMaxTimer);
-        pttMaxTimer = setTimeout(() => pttPressEnd(), 15000);
       } catch (err) {
         pttHolding = false;
         btn.classList.remove('recording');
@@ -923,7 +920,6 @@
     }
 
     function pttPressEnd() {
-      clearTimeout(pttMaxTimer);
       if (!pttHolding) return;
       pttHolding = false;
       setPttMicLive(false);
@@ -931,7 +927,7 @@
       const btn = document.getElementById('pttBtn');
       btn.classList.remove('recording');
       btn.textContent = 'Tahan untuk Bicara (PTT)';
-      document.getElementById('pttInfo').textContent = 'PTT WebRTC siap (tekan & tahan)';
+      document.getElementById('pttInfo').textContent = 'PTT WebRTC siap (unlimited, tekan & tahan)';
     }
 
     function toggleAudioOut() {
