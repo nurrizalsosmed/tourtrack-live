@@ -198,22 +198,22 @@
       <div class="hero">
         <div class="hero-top">
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
-          <div class="ver">CLUB EDITION v1.4</div>
+          <div class="ver">CLUB EDITION v1.5</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
-        <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & HT.</p>
+        <p>Komando barisan touring privat: radar koordinat, pin tikum + garis arah, alert SOS, speed & PTT WebRTC.</p>
         <div class="chips">
           <span class="chip">Tikum Pin</span>
           <span class="chip">SOS Beep</span>
           <span class="chip">Speed & Maps</span>
-          <span class="chip">PTT Radio</span>
+          <span class="chip">PTT WebRTC</span>
         </div>
       </div>
 
       <div class="stats">
         <div class="stat"><b id="statRole">RC</b><small>Role</small></div>
         <div class="stat"><b id="statDist">500 m</b><small>Batas Jarak</small></div>
-        <div class="stat"><b>8 dtk</b><small>Maks HT</small></div>
+        <div class="stat"><b>15 dtk</b><small>Maks PTT</small></div>
       </div>
 
       <div class="recent-box hidden" id="recentBox">
@@ -311,19 +311,19 @@
 
     <div class="bottom-panel">
       <div class="ptt-row">
-        <button type="button" class="ptt-btn" id="pttBtn">Tahan untuk Bicara (HT)</button>
-        <button type="button" class="mute-btn" id="muteBtn" onclick="toggleMute()">Auto-Play ON</button>
+        <button type="button" class="ptt-btn" id="pttBtn">Tahan untuk Bicara (PTT)</button>
+        <button type="button" class="mute-btn" id="muteBtn" onclick="toggleAudioOut()">Speaker ON</button>
       </div>
       <div class="ptt-status">
-        <span id="pttInfo">Intercom siap (maks 8 detik)</span>
-        <span id="pttLast"></span>
+        <span id="pttInfo">PTT WebRTC siap (tekan & tahan)</span>
+        <span id="pttPeerCount">Peer: 0</span>
       </div>
 
       <div class="status-row">
-        <button class="st-btn normal" onclick="setMyStatus('Normal')">Normal</button>
-        <button class="st-btn fuel" onclick="setMyStatus('Isi Bensin')">Bensin</button>
-        <button class="st-btn stop" onclick="setMyStatus('Istirahat')">Istirahat</button>
-        <button class="st-btn sos" onclick="setMyStatus('SOS / Mogok')">SOS</button>
+        <button type="button" class="st-btn normal" onclick="setMyStatus('Normal')">Normal</button>
+        <button type="button" class="st-btn fuel" onclick="setMyStatus('Isi Bensin')">Bensin</button>
+        <button type="button" class="st-btn stop" onclick="setMyStatus('Istirahat')">Istirahat</button>
+        <button type="button" class="st-btn sos" onclick="setMyStatus('SOS / Mogok')">SOS</button>
       </div>
       <div class="members-title">
         <span>Anggota Room (Online)</span>
@@ -345,6 +345,14 @@
       storageBucket: "tourtrack-live.firebasestorage.app",
       messagingSenderId: "830633828368",
       appId: "1:830633828368:web:0fdd81ad6e21e288adea95"
+    };
+
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' }
+        // Tambahkan TURN saat uji 4G lintas operator:
+        // { urls: 'turn:turn.domainkamu.com:3478', username: '...', credential: '...' }
+      ]
     };
 
     firebase.initializeApp(firebaseConfig);
@@ -370,7 +378,6 @@
     let roomRef = null;
     let metaRef = null;
     let wpRef = null;
-    let pttRef = null;
     let centeredOnce = false;
 
     let sosSeenMap = {};
@@ -378,13 +385,15 @@
     let lastGapAlertAt = 0;
     let audioCtx = null;
 
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let isRecording = false;
-    let pttTimer = null;
-    let muted = false;
-    let lastPlayedId = null;
-    let roomEnteredAt = 0;
+    // WebRTC PTT state
+    let rtcPeers = {};
+    let remoteAudios = {};
+    let localMicStream = null;
+    let rtcPeersRef = null;
+    let speakerMuted = false;
+    let pttHolding = false;
+    let pttMaxTimer = null;
+    let addedCandidateKeys = new Set();
 
     async function loadBattery() {
       try {
@@ -405,7 +414,7 @@
 
     function playAlertBeep(kind = 'gap') {
       unlockAudio();
-      if (!muted && audioCtx) {
+      if (!speakerMuted && audioCtx) {
         try {
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
@@ -484,7 +493,7 @@
       const meta = {
         RC: { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' },
         Sweeper: { title: 'Sweeper Penutup', desc: 'Mengawal barisan belakang & cek yang tertinggal', bg: '#ef4444' },
-        Rider: { title: 'Rider Peserta', desc: 'Ikut rombongan, kirim status & HT cepat', bg: '#eab308' }
+        Rider: { title: 'Rider Peserta', desc: 'Ikut rombongan, kirim status & PTT cepat', bg: '#eab308' }
       }[role];
       document.getElementById('roleTitle').textContent = meta.title;
       document.getElementById('roleDesc').textContent = meta.desc;
@@ -596,11 +605,11 @@
       centeredOnce = false;
       pinMode = false;
       sosSeenMap = {};
+      addedCandidateKeys.clear();
       dismissSosBanner();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
-      roomEnteredAt = Date.now();
       setMsg('');
       document.getElementById('activeRoomTitle').textContent = title;
       document.getElementById('activeRoomCode').textContent = `Kode: ${code} - ${myRole} - Max ${roomMaxDistance}m`;
@@ -644,17 +653,18 @@
         lat: -6.306, lng: 107.302, speedKmh: 0, battery: myBattery, lastSeen: Date.now()
       });
 
+      setupRtcSignaling(code);
+
       roomRef = db.ref('rooms/' + code + '/members');
-      roomRef.on('value', snap => {
+      roomRef.on('value', async snap => {
         membersData = snap.val() || {};
         syncMarkers();
         renderMembers();
         updateDistanceBadge();
         renderWaypoint();
         checkSosAlerts();
+        await syncRtcMesh(membersData);
       });
-
-      setupPttListener(code);
 
       if (navigator.geolocation) {
         watchId = navigator.geolocation.watchPosition(
@@ -739,95 +749,227 @@
       }
     }
 
-    function setupPttListener(code) {
-      if (pttRef) pttRef.off();
-      pttRef = db.ref('rooms/' + code + '/ptt');
-      pttRef.on('value', snap => {
-        const pkt = snap.val();
-        if (!pkt || !pkt.id || !pkt.audio) return;
-        document.getElementById('pttLast').textContent = `Dari: ${pkt.sender}`;
-        if (pkt.senderUid === myUid) return;
-        if (pkt.id === lastPlayedId || (pkt.sentAt || 0) < roomEnteredAt - 1000) return;
-        lastPlayedId = pkt.id;
-        if (muted) {
-          document.getElementById('pttInfo').textContent = `Pesan suara dari ${pkt.sender} (Muted)`;
-          return;
-        }
-        const audio = new Audio(pkt.audio);
-        document.getElementById('pttInfo').textContent = `Memutar suara ${pkt.sender}...`;
-        audio.play().catch(() => { document.getElementById('pttInfo').textContent = 'Ketuk HT untuk izinkan audio'; });
-        audio.onended = () => { document.getElementById('pttInfo').textContent = 'Intercom siap (maks 8 detik)'; };
+    async function ensurePttMic() {
+      if (localMicStream) return localMicStream;
+      localMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
+      });
+      localMicStream.getAudioTracks().forEach(t => { t.enabled = false; });
+      return localMicStream;
+    }
+
+    function setPttMicLive(live) {
+      if (!localMicStream) return;
+      localMicStream.getAudioTracks().forEach(t => { t.enabled = live; });
+    }
+
+    function tuneOpusBitrate(pc, kbps = 18) {
+      pc.getSenders().forEach(sender => {
+        if (!sender.track || sender.track.kind !== 'audio') return;
+        const params = sender.getParameters();
+        params.encodings = [{ maxBitrate: kbps * 1000, networkPriority: 'high' }];
+        sender.setParameters(params).catch(() => {});
       });
     }
 
-    function toggleMute() {
-      muted = !muted;
-      if (!muted) unlockAudio();
-      const btn = document.getElementById('muteBtn');
-      btn.textContent = muted ? 'Muted' : 'Auto-Play ON';
-      btn.classList.toggle('muted', muted);
+    function updatePeerCounter() {
+      const count = Object.values(rtcPeers).filter(pc => pc.connectionState === 'connected').length;
+      document.getElementById('pttPeerCount').textContent = `Peer: ${count}`;
     }
 
-    async function startPtt() {
+    async function createPeerConnection(peerUid, isInitiator) {
+      if (rtcPeers[peerUid]) return rtcPeers[peerUid];
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      rtcPeers[peerUid] = pc;
+
+      const stream = await ensurePttMic();
+      stream.getTracks().forEach(track => pc.addTrack(track, stream));
+      tuneOpusBitrate(pc, 18);
+
+      pc.ontrack = ev => {
+        let audio = remoteAudios[peerUid];
+        if (!audio) {
+          audio = new Audio();
+          audio.autoplay = true;
+          audio.playsInline = true;
+          remoteAudios[peerUid] = audio;
+        }
+        audio.srcObject = ev.streams[0];
+        audio.muted = speakerMuted;
+        audio.play().catch(() => {});
+      };
+
+      const candRef = db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}/candidates/${peerUid}`);
+      pc.onicecandidate = ev => {
+        if (ev.candidate) candRef.push(ev.candidate.toJSON());
+      };
+
+      pc.onconnectionstatechange = () => {
+        updatePeerCounter();
+        if (['failed', 'closed'].includes(pc.connectionState)) closePeer(peerUid);
+      };
+
+      if (isInitiator) {
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        await db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}/offer/${peerUid}`).set({
+          sdp: offer.sdp, type: offer.type, from: myUid
+        });
+      }
+
+      return pc;
+    }
+
+    function closePeer(peerUid) {
+      if (rtcPeers[peerUid]) {
+        rtcPeers[peerUid].close();
+        delete rtcPeers[peerUid];
+      }
+      if (remoteAudios[peerUid]) {
+        remoteAudios[peerUid].srcObject = null;
+        delete remoteAudios[peerUid];
+      }
+      updatePeerCounter();
+    }
+
+    async function syncRtcMesh(membersObj) {
+      if (!currentRoom) return;
+      const peerUids = Object.keys(membersObj || {}).filter(uid => uid !== myUid);
+
+      Object.keys(rtcPeers).forEach(uid => {
+        if (!peerUids.includes(uid)) closePeer(uid);
+      });
+
+      for (const peerUid of peerUids.slice(0, 9)) {
+        if (!rtcPeers[peerUid] && myUid < peerUid) {
+          await createPeerConnection(peerUid, true);
+        }
+      }
+    }
+
+    async function handleRtcPeerSignal(peerUid, data) {
+      if (!currentRoom || !peerUid || peerUid === myUid || !data) return;
+
+      const incomingOffer = data.offer && data.offer[myUid];
+      if (incomingOffer && myUid > peerUid) {
+        const pc = await createPeerConnection(peerUid, false);
+        if (pc.signalingState === 'stable' || pc.signalingState === 'have-remote-offer') {
+          await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}/answer/${peerUid}`).set({
+            sdp: answer.sdp, type: answer.type, from: myUid
+          });
+        }
+      }
+
+      const incomingAnswer = data.answer && data.answer[myUid];
+      const pc = rtcPeers[peerUid];
+      if (incomingAnswer && pc && pc.signalingState === 'have-local-offer') {
+        await pc.setRemoteDescription(new RTCSessionDescription(incomingAnswer));
+      }
+
+      const candsForMe = data.candidates && data.candidates[myUid];
+      if (candsForMe && pc && pc.remoteDescription) {
+        for (const [k, c] of Object.entries(candsForMe)) {
+          const uniqueKey = `${peerUid}:${k}`;
+          if (addedCandidateKeys.has(uniqueKey)) continue;
+          addedCandidateKeys.add(uniqueKey);
+          pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        }
+      }
+    }
+
+    function setupRtcSignaling(code) {
+      const myPeerRef = db.ref(`rooms/${code}/rtc/peers/${myUid}`);
+      myPeerRef.onDisconnect().remove();
+
+      if (rtcPeersRef) rtcPeersRef.off();
+      rtcPeersRef = db.ref(`rooms/${code}/rtc/peers`);
+      rtcPeersRef.on('child_added', snap => handleRtcPeerSignal(snap.key, snap.val()));
+      rtcPeersRef.on('child_changed', snap => handleRtcPeerSignal(snap.key, snap.val()));
+    }
+
+    async function pttPressStart(e) {
+      if (e) e.preventDefault();
       unlockAudio();
-      if (isRecording || !currentRoom) return;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('pttInfo').textContent = 'Browser tidak mendukung mikrofon';
-        return;
-      }
+      if (pttHolding || !currentRoom) return;
+      pttHolding = true;
+
+      const btn = document.getElementById('pttBtn');
+      btn.classList.add('recording');
+      btn.textContent = 'Lepas untuk Matikan Mic...';
+      document.getElementById('pttInfo').textContent = 'PTT ON — berbicara live';
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-        mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach(t => t.stop());
-          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-          if (blob.size < 1000) { document.getElementById('pttInfo').textContent = 'Suara terlalu pendek'; return; }
-          if (blob.size > 450000) { document.getElementById('pttInfo').textContent = 'Audio terlalu besar'; return; }
-          const reader = new FileReader();
-          reader.onloadend = async () => {
-            await db.ref('rooms/' + currentRoom + '/ptt').set({
-              id: 'ptt_' + Date.now() + '_' + myUid, senderUid: myUid, sender: myName, audio: reader.result, sentAt: Date.now()
-            });
-            document.getElementById('pttInfo').textContent = 'Terkirim ke room!';
-          };
-          reader.readAsDataURL(blob);
-        };
-        mediaRecorder.start();
-        isRecording = true;
-        const btn = document.getElementById('pttBtn');
-        btn.classList.add('recording');
-        btn.textContent = 'Lepas untuk Kirim...';
-        document.getElementById('pttInfo').textContent = 'Merekam suara...';
-        pttTimer = setTimeout(() => stopPtt(), 8000);
+        await ensurePttMic();
+        await syncRtcMesh(membersData);
+        setPttMicLive(true);
+        clearTimeout(pttMaxTimer);
+        pttMaxTimer = setTimeout(() => pttPressEnd(), 15000);
       } catch (err) {
-        document.getElementById('pttInfo').textContent = 'Izin mic ditolak: ' + err.message;
+        pttHolding = false;
+        btn.classList.remove('recording');
+        btn.textContent = 'Tahan untuk Bicara (PTT)';
+        document.getElementById('pttInfo').textContent = 'Izin mic gagal: ' + err.message;
       }
     }
 
-    function stopPtt() {
-      if (!isRecording) return;
-      clearTimeout(pttTimer);
-      isRecording = false;
+    function pttPressEnd() {
+      clearTimeout(pttMaxTimer);
+      if (!pttHolding) return;
+      pttHolding = false;
+      setPttMicLive(false);
+
       const btn = document.getElementById('pttBtn');
       btn.classList.remove('recording');
-      btn.textContent = 'Tahan untuk Bicara (HT)';
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      btn.textContent = 'Tahan untuk Bicara (PTT)';
+      document.getElementById('pttInfo').textContent = 'PTT WebRTC siap (tekan & tahan)';
+    }
+
+    function toggleAudioOut() {
+      speakerMuted = !speakerMuted;
+      if (!speakerMuted) unlockAudio();
+      Object.values(remoteAudios).forEach(a => { a.muted = speakerMuted; });
+      const btn = document.getElementById('muteBtn');
+      btn.textContent = speakerMuted ? 'Speaker OFF' : 'Speaker ON';
+      btn.classList.toggle('muted', speakerMuted);
+    }
+
+    function cleanupRtc() {
+      pttPressEnd();
+      if (rtcPeersRef) { rtcPeersRef.off(); rtcPeersRef = null; }
+      Object.keys(rtcPeers).forEach(closePeer);
+      if (localMicStream) {
+        localMicStream.getTracks().forEach(t => t.stop());
+        localMicStream = null;
+      }
+      if (currentRoom) db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}`).remove();
+      addedCandidateKeys.clear();
+      updatePeerCounter();
     }
 
     const pttBtnEl = document.getElementById('pttBtn');
-    pttBtnEl.addEventListener('pointerdown', e => { e.preventDefault(); startPtt(); });
-    window.addEventListener('pointerup', stopPtt);
-    window.addEventListener('pointercancel', stopPtt);
+    pttBtnEl.addEventListener('pointerdown', pttPressStart);
+    window.addEventListener('pointerup', pttPressEnd);
+    window.addEventListener('pointercancel', pttPressEnd);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pttPressEnd();
+    });
 
     function exitRoom() {
-      stopPtt();
+      cleanupRtc();
       if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
       if (roomRef) { roomRef.off(); roomRef = null; }
       if (metaRef) { metaRef.off(); metaRef = null; }
       if (wpRef) { wpRef.off(); wpRef = null; }
-      if (pttRef) { pttRef.off(); pttRef = null; }
       if (currentRoom) db.ref('rooms/' + currentRoom + '/members/' + myUid).remove();
       Object.values(markers).forEach(m => map.removeLayer(m));
       markers = {}; membersData = {}; waypointData = null; sosSeenMap = {}; currentRoom = null;
