@@ -1279,52 +1279,94 @@
 </div>
 
 <script>
-  // Ganti angka ini setiap kali kamu membangun APK baru (harus sama dengan version.json saat build)
   const CURRENT_APP_VERSION = "1.0.2";
+  const FORCE_SHOW_MODAL_FOR_TEST = true; // Ubah ke false setelah tes selesai
 
-  // URL ke version.json di GitHub Pages kamu (ditambah timestamp agar tidak kena cache)
-  const VERSION_CHECK_URL = "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now();
+  const VERSION_URLS = [
+    "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
+    "https://nurrizalsosmed.github.io/tourtrack-live/www/version.json?t=" + Date.now(),
+    "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
+  ];
+
+  function showForceUpdateModal(latestVersion, notes, apkUrl, debugReason) {
+    const modal = document.getElementById("forceUpdateModal");
+    const msg = document.getElementById("updateMsg");
+    const btnYes = document.getElementById("btnAcceptUpdate");
+    const btnNo = document.getElementById("btnDeclineUpdate");
+    if (!modal || !msg || !btnYes || !btnNo) return;
+
+    const reasonLine = debugReason
+      ? `<br><small style="color:#facc15;">Mode tes/debug: ${debugReason}</small>`
+      : "";
+
+    msg.innerHTML =
+      `Versi terbaru <b>v${latestVersion}</b> tersedia.<br><br>` +
+      `<small style="color:#aaa;">${notes || "Wajib memperbarui aplikasi untuk melanjutkan."}</small>` +
+      reasonLine +
+      `<br><br>Apakah Anda ingin update sekarang?`;
+
+    modal.style.display = "flex";
+
+    btnYes.onclick = () => {
+      if (apkUrl) {
+        window.location.href = apkUrl;
+      }
+    };
+
+    btnNo.onclick = () => {
+      exitAppForce();
+    };
+
+    document.removeEventListener("backbutton", exitAppForce, false);
+    document.addEventListener("backbutton", exitAppForce, false);
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.removeAllListeners?.();
+      window.Capacitor.Plugins.App.addListener("backButton", () => {
+        exitAppForce();
+      });
+    }
+  }
+
+  async function fetchLatestVersion() {
+    let lastError = "Semua URL gagal di-fetch";
+    for (const url of VERSION_URLS) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) {
+          lastError = `HTTP ${res.status} dari ${url}`;
+          continue;
+        }
+        const json = await res.json();
+        if (json && json.latestVersion) {
+          return { data: json, error: "" };
+        }
+        lastError = `JSON tidak punya latestVersion (${url})`;
+      } catch (err) {
+        lastError = err && err.message ? err.message : "Fetch error";
+      }
+    }
+    return { data: null, error: lastError };
+  }
 
   async function checkForceUpdate() {
-    try {
-      const response = await fetch(VERSION_CHECK_URL, { cache: "no-store" });
-      if (!response.ok) return;
+    if (FORCE_SHOW_MODAL_FOR_TEST) {
+      showForceUpdateModal(
+        "9.9.9",
+        "Tes paksa modal update & keluar aplikasi.",
+        "https://github.com/nurrizalsosmed/tourtrack-live/releases",
+        "FORCE_SHOW_MODAL_FOR_TEST aktif"
+      );
+      return;
+    }
 
-      const data = await response.json();
+    const { data, error } = await fetchLatestVersion();
+    if (!data) {
+      console.log("Cek versi gagal:", error);
+      return;
+    }
 
-      if (data.latestVersion && data.latestVersion !== CURRENT_APP_VERSION) {
-        const modal = document.getElementById("forceUpdateModal");
-        const msg = document.getElementById("updateMsg");
-        const btnYes = document.getElementById("btnAcceptUpdate");
-        const btnNo = document.getElementById("btnDeclineUpdate");
-
-        if (data.notes) {
-          msg.innerHTML = `Versi terbaru <b>v${data.latestVersion}</b> tersedia.<br><br><small style="color:#aaa;">${data.notes}</small><br><br>Apakah Anda ingin update sekarang?`;
-        }
-
-        // Tampilkan layar pengunci
-        modal.style.display = "flex";
-
-        // Jika pilih UPDATE -> buka link download APK
-        btnYes.onclick = () => {
-          window.open(data.apkUrl, "_system");
-        };
-
-        // Jika pilih TIDAK -> tutup paksa aplikasi
-        btnNo.onclick = () => {
-          exitAppForce();
-        };
-
-        // Jika user menekan tombol Back (kembali) di HP Android saat modal muncul -> ikut tutup paksa
-        document.addEventListener("backbutton", exitAppForce, false);
-        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-          window.Capacitor.Plugins.App.addListener("backButton", () => {
-            exitAppForce();
-          });
-        }
-      }
-    } catch (err) {
-      console.log("Gagal cek versi (mungkin offline):", err);
+    if (String(data.latestVersion).trim() !== CURRENT_APP_VERSION) {
+      showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl, "");
     }
   }
 
@@ -1332,14 +1374,14 @@
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
       window.Capacitor.Plugins.App.exitApp();
     } else {
-      // Fallback jika dibuka lewat browser biasa
-      document.body.innerHTML = "<div style='background:#000;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:sans-serif;'>Aplikasi dikunci. Silakan update ke versi terbaru untuk menggunakan TourTrack Live.</div>";
+      document.body.innerHTML =
+        "<div style='background:#000;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:sans-serif;'>Aplikasi dikunci. Silakan update ke versi terbaru untuk menggunakan TourTrack Live.</div>";
     }
   }
 
-  // Jalankan pengecekan saat aplikasi dibuka
-  window.addEventListener("DOMContentLoaded", checkForceUpdate);
+  checkForceUpdate();
 </script>
 
+  
 </body>
 </html>
