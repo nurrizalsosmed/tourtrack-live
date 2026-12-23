@@ -31,11 +31,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-
-            - name: Install Capacitor dependencies
+      - name: Install Capacitor dependencies
         run: npm install @capacitor/core @capacitor/cli @capacitor/android
 
-      - name: Bootstrap Android project (npx cap add android)
+      - name: Bootstrap Android project if missing
         run: |
           if [ ! -f "android/gradlew" ]; then
             rm -rf android
@@ -73,48 +72,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-
-      - name: Install Capacitor dependencies
-        run: npm install
-
-      - name: Bootstrap Android project if missing
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          ls -la android/app/src/main/AndroidManifest.xml
-
-      - name: Ensure permissions in AndroidManifest.xml
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          txt = p.read_text(encoding="utf-8")
-          perms = [
-              '<uses-permission android:name="android.permission.INTERNET" />',
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
-              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
-          ]
-          insert_at = txt.find("<application")
-          if insert_at != -1:
-              missing = [x for x in perms if x not in txt]
-              if missing:
-                  txt = txt[:insert_at] + "\n    " + "\n    ".join(missing) + "\n\n    " + txt[insert_at:]
-                  p.write_text(txt, encoding="utf-8")
-          PY
-
-      - name: Sync web assets to Android
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Commit generated android folder & lockfile (first run)
+      - name: Commit generated android folder & lockfile
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
