@@ -1,5 +1,5 @@
 {
-  "latestVersion": "1.0.0",
-  "apkUrl": "https://github.com/nurrizalsosmed/tourtrack-live/releases/latest/download/app-debug.apk",
-  "notes": "Perbaikan koneksi GPS dan peningkatan kualitas suara PTT."
+  "latestVersion": "1.0.1",
+  "apkUrl": "https://github.com/nurrizalsosmed/tourtrack-live/releases/download/v1.0.1/TourTrack-Live-v1.0.1.apk",
+  "notes": "Update fitur & perbaikan stabilitas."
 }
