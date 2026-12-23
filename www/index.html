@@ -1278,9 +1278,9 @@
   </div>
 </div>
 
-<script>
-  const CURRENT_APP_VERSION = "1.0.0";
-  const FORCE_SHOW_MODAL_FOR_TEST = false; // Ubah ke false setelah tes selesai
+    <script>
+  const CURRENT_APP_VERSION = "1.0.3";
+  const FORCE_SHOW_MODAL_FOR_TEST = false;
 
   const VERSION_URLS = [
     "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
@@ -1288,21 +1288,22 @@
     "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
   ];
 
-  function showForceUpdateModal(latestVersion, notes, apkUrl, debugReason) {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      regs.forEach(r => r.unregister());
+    }).catch(() => {});
+  }
+
+  function showForceUpdateModal(latestVersion, notes, apkUrl) {
     const modal = document.getElementById("forceUpdateModal");
     const msg = document.getElementById("updateMsg");
     const btnYes = document.getElementById("btnAcceptUpdate");
     const btnNo = document.getElementById("btnDeclineUpdate");
     if (!modal || !msg || !btnYes || !btnNo) return;
 
-    const reasonLine = debugReason
-      ? `<br><small style="color:#facc15;">Mode tes/debug: ${debugReason}</small>`
-      : "";
-
     msg.innerHTML =
       `Versi terbaru <b>v${latestVersion}</b> tersedia.<br><br>` +
       `<small style="color:#aaa;">${notes || "Wajib memperbarui aplikasi untuk melanjutkan."}</small>` +
-      reasonLine +
       `<br><br>Apakah Anda ingin update sekarang?`;
 
     modal.style.display = "flex";
@@ -1328,24 +1329,17 @@
   }
 
   async function fetchLatestVersion() {
-    let lastError = "Semua URL gagal di-fetch";
     for (const url of VERSION_URLS) {
       try {
         const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) {
-          lastError = `HTTP ${res.status} dari ${url}`;
-          continue;
-        }
+        if (!res.ok) continue;
         const json = await res.json();
         if (json && json.latestVersion) {
-          return { data: json, error: "" };
+          return json;
         }
-        lastError = `JSON tidak punya latestVersion (${url})`;
-      } catch (err) {
-        lastError = err && err.message ? err.message : "Fetch error";
-      }
+      } catch (_) {}
     }
-    return { data: null, error: lastError };
+    return null;
   }
 
   async function checkForceUpdate() {
@@ -1353,20 +1347,16 @@
       showForceUpdateModal(
         "9.9.9",
         "Tes paksa modal update & keluar aplikasi.",
-        "https://github.com/nurrizalsosmed/tourtrack-live/releases",
-        "FORCE_SHOW_MODAL_FOR_TEST aktif"
+        "https://github.com/nurrizalsosmed/tourtrack-live/releases"
       );
       return;
     }
 
-    const { data, error } = await fetchLatestVersion();
-    if (!data) {
-      console.log("Cek versi gagal:", error);
-      return;
-    }
+    const data = await fetchLatestVersion();
+    if (!data) return;
 
     if (String(data.latestVersion).trim() !== CURRENT_APP_VERSION) {
-      showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl, "");
+      showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl);
     }
   }
 
