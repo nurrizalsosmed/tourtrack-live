@@ -6,9 +6,9 @@ on:
     branches: [main]
     paths:
       - "www/**"
+      - "assets/**"
       - "capacitor.config.json"
       - "package.json"
-      - "assets/**"
 
 permissions:
   contents: write
@@ -32,16 +32,15 @@ jobs:
           distribution: temurin
           java-version: 17
 
-            - name: Install Capacitor dependencies
+      - name: Install Capacitor dependencies
         run: npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
-        
+
       - name: Bootstrap Android project if missing
         run: |
           if [ ! -f "android/gradlew" ]; then
             rm -rf android
             npx cap add android
           fi
-          ls -la android
 
       - name: Ensure permissions in AndroidManifest.xml
         run: |
@@ -64,15 +63,13 @@ jobs:
                   p.write_text(txt, encoding="utf-8")
           PY
 
-             - name: Generate Android app icons
+      - name: Generate Android app icons
         run: |
           npm install -D @capacitor/assets
           if [ -f "assets/icon.png" ]; then
             npx capacitor-assets generate --android
           fi
-          
 
-          
       - name: Sync web assets to Android
         run: npx cap sync android
 
@@ -82,37 +79,28 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Commit generated android folder & lockfile
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json android
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: bootstrap capacitor android project"
-            git push
-          fi
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: TourTrack-Live-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-
-            - name: Publish APK to GitHub Release
+      - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(node -e "console.log(require('./www/version.json').latestVersion)")
-          TAG="v${VERSION}"
-          APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
-          APK_NAMED="TourTrack-Live-${TAG}.apk"
-          cp "$APK_SRC" "$APK_NAMED"
+          if [ -f "www/version.json" ]; then
+            VERSION=$(node -e "console.log(require('./www/version.json').latestVersion)")
+            TAG="v${VERSION}"
+            APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+            APK_NAMED="TourTrack-Live-${TAG}.apk"
+            cp "$APK_SRC" "$APK_NAMED"
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_NAMED" --clobber
-          else
-            gh release create "$TAG" "$APK_NAMED" \
-              --title "TourTrack Live ${TAG}" \
-              --notes "Rilis otomatis TourTrack Live ${TAG}."
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" "$APK_NAMED" --clobber
+            else
+              gh release create "$TAG" "$APK_NAMED" \
+                --title "TourTrack Live ${TAG}" \
+                --notes "Rilis otomatis TourTrack Live ${TAG}."
+            fi
           fi
