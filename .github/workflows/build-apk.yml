@@ -8,6 +8,7 @@ on:
       - "www/**"
       - "capacitor.config.json"
       - "package.json"
+      - "assets/**"
 
 permissions:
   contents: write
