@@ -74,6 +74,16 @@ jobs:
       - name: Sync web assets to Android
         run: npx cap sync android
 
+            - name: Update Android versionName & versionCode from version.json
+        run: |
+          VERSION=$(node -p "require('./www/version.json').latestVersion")
+          echo "Setting versionName to $VERSION"
+          # Ubah versionCode otomatis (pakai nomor run GitHub Actions agar selalu naik)
+          CODE=${{ github.run_number }}
+          sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
+
+
       - name: Build Debug APK
         working-directory: android
         run: |
