@@ -63,6 +63,15 @@ jobs:
                   p.write_text(txt, encoding="utf-8")
           PY
 
+             - name: Generate Android app icons
+        run: |
+          npm install -D @capacitor/assets
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android
+          fi
+          
+
+          
       - name: Sync web assets to Android
         run: npx cap sync android
 
