@@ -1,0 +1,8 @@
+{
+  "appId": "com.tourtrack.live",
+  "appName": "TourTrack Live",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
