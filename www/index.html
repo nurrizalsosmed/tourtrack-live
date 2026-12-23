@@ -1288,13 +1288,49 @@
     "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
   ];
 
+  let backButtonSubscription = null;
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => {
       regs.forEach(r => r.unregister());
     }).catch(() => {});
   }
 
-  function showForceUpdateModal(latestVersion, notes, apkUrl) {
+  function parseVersion(v) {
+    return String(v || "0.0.0")
+      .trim()
+      .replace(/^v/i, "")
+      .split(".")
+      .map(n => parseInt(n, 10) || 0);
+  }
+
+  // Return: 1 jika a > b, -1 jika a < b, 0 jika sama
+  function compareVersions(a, b) {
+    const pa = parseVersion(a);
+    const pb = parseVersion(b);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  }
+
+  function hideForceUpdateModal() {
+    const modal = document.getElementById("forceUpdateModal");
+    if (modal) {
+      modal.style.display = "none";
+    }
+    document.removeEventListener("backbutton", exitAppForce, false);
+    if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
+      backButtonSubscription.remove();
+      backButtonSubscription = null;
+    }
+  }
+
+  async function showForceUpdateModal(latestVersion, notes, apkUrl) {
     const modal = document.getElementById("forceUpdateModal");
     const msg = document.getElementById("updateMsg");
     const btnYes = document.getElementById("btnAcceptUpdate");
@@ -1320,18 +1356,27 @@
 
     document.removeEventListener("backbutton", exitAppForce, false);
     document.addEventListener("backbutton", exitAppForce, false);
+
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-      window.Capacitor.Plugins.App.removeAllListeners?.();
-      window.Capacitor.Plugins.App.addListener("backButton", () => {
+      if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
+        backButtonSubscription.remove();
+      }
+      backButtonSubscription = await window.Capacitor.Plugins.App.addListener("backButton", () => {
         exitAppForce();
       });
     }
   }
 
   async function fetchLatestVersion() {
-    for (const url of VERSION_URLS) {
+    for (const baseUrl of VERSION_URLS) {
+      const url = baseUrl.includes("?t=")
+        ? baseUrl.replace(/t=\d+/, "t=" + Date.now())
+        : baseUrl + (baseUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
       try {
-        const res = await fetch(url, { cache: "no-store" });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+        clearTimeout(timer);
         if (!res.ok) continue;
         const json = await res.json();
         if (json && json.latestVersion) {
@@ -1344,7 +1389,7 @@
 
   async function checkForceUpdate() {
     if (FORCE_SHOW_MODAL_FOR_TEST) {
-      showForceUpdateModal(
+      await showForceUpdateModal(
         "9.9.9",
         "Tes paksa modal update & keluar aplikasi.",
         "https://github.com/nurrizalsosmed/tourtrack-live/releases"
@@ -1355,9 +1400,13 @@
     const data = await fetchLatestVersion();
     if (!data) return;
 
-    if (String(data.latestVersion).trim() !== CURRENT_APP_VERSION) {
-      showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl);
+    // Jika versi APK sudah >= latestVersion, pastikan modal tertutup
+    if (compareVersions(CURRENT_APP_VERSION, data.latestVersion) >= 0) {
+      hideForceUpdateModal();
+      return;
     }
+
+    await showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl);
   }
 
   function exitAppForce() {
@@ -1369,8 +1418,20 @@
     }
   }
 
+  hideForceUpdateModal();
   checkForceUpdate();
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkForceUpdate();
+  });
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) checkForceUpdate();
+    });
+  }
 </script>
+
 
   
 </body>
