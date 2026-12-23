@@ -85,3 +85,6 @@ jobs:
         with:
           name: TourTrack-Live-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+
+if [ -f "android/app/src/main/AndroidManifest.xml" ]; then
