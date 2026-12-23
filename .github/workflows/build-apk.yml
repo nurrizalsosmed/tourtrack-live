@@ -31,9 +31,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install Capacitor dependencies
-        run: npm install @capacitor/core @capacitor/cli @capacitor/android
-
+            - name: Install Capacitor dependencies
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
+        
       - name: Bootstrap Android project if missing
         run: |
           if [ ! -f "android/gradlew" ]; then
