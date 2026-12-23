@@ -31,6 +31,49 @@ jobs:
           distribution: temurin
           java-version: 17
 
+
+            - name: Install Capacitor dependencies
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Bootstrap Android project (npx cap add android)
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            rm -rf android
+            npx cap add android
+          fi
+          ls -la android
+
+      - name: Ensure permissions in AndroidManifest.xml
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          perms = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+          insert_at = txt.find("<application")
+          if insert_at != -1:
+              missing = [x for x in perms if x not in txt]
+              if missing:
+                  txt = txt[:insert_at] + "\n    " + "\n    ".join(missing) + "\n\n    " + txt[insert_at:]
+                  p.write_text(txt, encoding="utf-8")
+          PY
+
+      - name: Sync web assets to Android
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+
       - name: Install Capacitor dependencies
         run: npm install
 
