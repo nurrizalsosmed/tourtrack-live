@@ -363,9 +363,8 @@
 
     const RTC_CONFIG = {
       iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' }
-        // Tambahkan TURN saat uji 4G lintas operator:
-        // { urls: 'turn:turn.domainkamu.com:3478', username: '...', credential: '...' }
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
       ]
     };
 
@@ -454,6 +453,8 @@
     let speakerMuted = false;
     let pttHolding = false;
     let addedCandidateKeys = new Set();
+    let processedOfferIds = new Set();
+    let processedAnswerIds = new Set();
 
     function loadAvatar() {
       try {
@@ -742,6 +743,8 @@
       pinMode = false;
       sosSeenMap = {};
       addedCandidateKeys.clear();
+      processedOfferIds.clear();
+      processedAnswerIds.clear();
       dismissSosBanner();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
@@ -895,6 +898,15 @@
       }
     }
 
+    function tuneOpusBitrate(pc, kbps = 18) {
+      pc.getSenders().forEach(sender => {
+        if (!sender.track || sender.track.kind !== 'audio') return;
+        const params = sender.getParameters();
+        params.encodings = [{ maxBitrate: kbps * 1000, networkPriority: 'high' }];
+        sender.setParameters(params).catch(() => {});
+      });
+    }
+
     async function ensurePttMic() {
       if (localMicStream) return localMicStream;
       localMicStream = await navigator.mediaDevices.getUserMedia({
@@ -907,6 +919,13 @@
         video: false
       });
       localMicStream.getAudioTracks().forEach(t => { t.enabled = false; });
+      Object.values(rtcPeers).forEach(pc => {
+        const hasAudioSender = pc.getSenders().some(s => s.track && s.track.kind === 'audio');
+        if (!hasAudioSender) {
+          localMicStream.getTracks().forEach(track => pc.addTrack(track, localMicStream));
+          tuneOpusBitrate(pc, 18);
+        }
+      });
       return localMicStream;
     }
 
@@ -915,18 +934,14 @@
       localMicStream.getAudioTracks().forEach(t => { t.enabled = live; });
     }
 
-    function tuneOpusBitrate(pc, kbps = 18) {
-      pc.getSenders().forEach(sender => {
-        if (!sender.track || sender.track.kind !== 'audio') return;
-        const params = sender.getParameters();
-        params.encodings = [{ maxBitrate: kbps * 1000, networkPriority: 'high' }];
-        sender.setParameters(params).catch(() => {});
-      });
-    }
-
     function updatePeerCounter() {
-      const count = Object.values(rtcPeers).filter(pc => pc.connectionState === 'connected').length;
-      document.getElementById('pttPeerCount').textContent = `Peer: ${count}`;
+      const states = Object.values(rtcPeers).map(pc => pc.connectionState);
+      const connected = states.filter(s => s === 'connected').length;
+      const connecting = states.filter(s => s === 'connecting' || s === 'new').length;
+      const el = document.getElementById('pttPeerCount');
+      el.textContent = connecting > 0 && connected === 0
+        ? `Peer: ${connected} (Menghubungkan...)`
+        : `Peer: ${connected}`;
     }
 
     async function createPeerConnection(peerUid, isInitiator) {
@@ -935,9 +950,13 @@
       const pc = new RTCPeerConnection(RTC_CONFIG);
       rtcPeers[peerUid] = pc;
 
-      const stream = await ensurePttMic();
-      stream.getTracks().forEach(track => pc.addTrack(track, stream));
-      tuneOpusBitrate(pc, 18);
+      try {
+        const stream = await ensurePttMic();
+        stream.getTracks().forEach(track => pc.addTrack(track, stream));
+        tuneOpusBitrate(pc, 18);
+      } catch (_) {
+        pc.addTransceiver('audio', { direction: 'sendrecv' });
+      }
 
       pc.ontrack = ev => {
         let audio = remoteAudios[peerUid];
@@ -959,14 +978,21 @@
 
       pc.onconnectionstatechange = () => {
         updatePeerCounter();
-        if (['failed', 'closed'].includes(pc.connectionState)) closePeer(peerUid);
+        if (['failed', 'closed'].includes(pc.connectionState)) {
+          closePeer(peerUid);
+        }
       };
+
+      updatePeerCounter();
 
       if (isInitiator) {
         const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
         await db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}/offer/${peerUid}`).set({
-          sdp: offer.sdp, type: offer.type, from: myUid
+          sdp: offer.sdp,
+          type: offer.type,
+          from: myUid,
+          ts: Date.now()
         });
       }
 
@@ -1005,13 +1031,19 @@
 
       const incomingOffer = data.offer && data.offer[myUid];
       if (incomingOffer && myUid > peerUid) {
-        const pc = await createPeerConnection(peerUid, false);
-        if (pc.signalingState === 'stable' || pc.signalingState === 'have-remote-offer') {
+        const offerSig = `${peerUid}:${incomingOffer.ts || incomingOffer.sdp.slice(0, 32)}`;
+        if (!processedOfferIds.has(offerSig)) {
+          processedOfferIds.add(offerSig);
+          if (rtcPeers[peerUid]) closePeer(peerUid);
+          const pc = await createPeerConnection(peerUid, false);
           await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}/answer/${peerUid}`).set({
-            sdp: answer.sdp, type: answer.type, from: myUid
+            sdp: answer.sdp,
+            type: answer.type,
+            from: myUid,
+            ts: Date.now()
           });
         }
       }
@@ -1019,7 +1051,11 @@
       const incomingAnswer = data.answer && data.answer[myUid];
       const pc = rtcPeers[peerUid];
       if (incomingAnswer && pc && pc.signalingState === 'have-local-offer') {
-        await pc.setRemoteDescription(new RTCSessionDescription(incomingAnswer));
+        const ansSig = `${peerUid}:${incomingAnswer.ts || incomingAnswer.sdp.slice(0, 32)}`;
+        if (!processedAnswerIds.has(ansSig)) {
+          processedAnswerIds.add(ansSig);
+          await pc.setRemoteDescription(new RTCSessionDescription(incomingAnswer));
+        }
       }
 
       const candsForMe = data.candidates && data.candidates[myUid];
@@ -1035,6 +1071,10 @@
 
     function setupRtcSignaling(code) {
       if (rtcPeersRef) rtcPeersRef.off();
+      processedOfferIds.clear();
+      processedAnswerIds.clear();
+      addedCandidateKeys.clear();
+      db.ref(`rooms/${code}/rtc/peers/${myUid}`).remove().catch(() => {});
       rtcPeersRef = db.ref(`rooms/${code}/rtc/peers`);
       rtcPeersRef.on('child_added', snap => handleRtcPeerSignal(snap.key, snap.val()));
       rtcPeersRef.on('child_changed', snap => handleRtcPeerSignal(snap.key, snap.val()));
@@ -1095,6 +1135,8 @@
         db.ref(`rooms/${currentRoom}/rtc/peers/${myUid}`).remove();
       }
       addedCandidateKeys.clear();
+      processedOfferIds.clear();
+      processedAnswerIds.clear();
       updatePeerCounter();
     }
 
@@ -1244,7 +1286,6 @@
           }
           clearActiveSession();
         } catch (_) {
-          // Jika offline sementara saat buka TWA, tetap masuk ke peta room tersimpan
           openMapScreen(sess.code, sess.title || 'Room Touring');
           return;
         }
@@ -1261,178 +1302,173 @@
   </script>
 
   <!-- Modal Wajib Update (Force Update) -->
-<div id="forceUpdateModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:999999; align-items:center; justify-content:center; padding:20px; font-family:sans-serif;">
-  <div style="background:#1e1e24; color:#fff; max-width:360px; width:100%; border-radius:16px; padding:24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.6); border:1px solid #333;">
-    <h3 style="margin:0 0 10px; font-size:20px; color:#ff4d4d;">Pembaruan Tersedia!</h3>
-    <p id="updateMsg" style="font-size:14px; color:#ccc; line-height:1.5; margin-bottom:20px;">
-      Versi baru TourTrack Live tersedia. Anda wajib memperbarui aplikasi untuk melanjutkan.
-    </p>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="btnDeclineUpdate" style="flex:1; padding:12px; border:none; border-radius:10px; background:#3a3a45; color:#fff; font-weight:bold; cursor:pointer;">
-        Tidak
-      </button>
-      <button id="btnAcceptUpdate" style="flex:1; padding:12px; border:none; border-radius:10px; background:#22c55e; color:#000; font-weight:bold; cursor:pointer;">
-        Update
-      </button>
+  <div id="forceUpdateModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:999999; align-items:center; justify-content:center; padding:20px; font-family:sans-serif;">
+    <div style="background:#1e1e24; color:#fff; max-width:360px; width:100%; border-radius:16px; padding:24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.6); border:1px solid #333;">
+      <h3 style="margin:0 0 10px; font-size:20px; color:#ff4d4d;">Pembaruan Tersedia!</h3>
+      <p id="updateMsg" style="font-size:14px; color:#ccc; line-height:1.5; margin-bottom:20px;">
+        Versi baru TourTrack Live tersedia. Anda wajib memperbarui aplikasi untuk melanjutkan.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button id="btnDeclineUpdate" style="flex:1; padding:12px; border:none; border-radius:10px; background:#3a3a45; color:#fff; font-weight:bold; cursor:pointer;">
+          Tidak
+        </button>
+        <button id="btnAcceptUpdate" style="flex:1; padding:12px; border:none; border-radius:10px; background:#22c55e; color:#000; font-weight:bold; cursor:pointer;">
+          Update
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
-    <script>
-  const CURRENT_APP_VERSION = "1.0.4";
-  const FORCE_SHOW_MODAL_FOR_TEST = false;
+  <script>
+    const CURRENT_APP_VERSION = "1.0.4";
+    const FORCE_SHOW_MODAL_FOR_TEST = false;
 
-  const VERSION_URLS = [
-    "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
-    "https://nurrizalsosmed.github.io/tourtrack-live/www/version.json?t=" + Date.now(),
-    "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
-  ];
+    const VERSION_URLS = [
+      "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
+      "https://nurrizalsosmed.github.io/tourtrack-live/www/version.json?t=" + Date.now(),
+      "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
+    ];
 
-  let backButtonSubscription = null;
+    let backButtonSubscription = null;
 
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs.forEach(r => r.unregister());
-    }).catch(() => {});
-  }
-
-  function parseVersion(v) {
-    return String(v || "0.0.0")
-      .trim()
-      .replace(/^v/i, "")
-      .split(".")
-      .map(n => parseInt(n, 10) || 0);
-  }
-
-  // Return: 1 jika a > b, -1 jika a < b, 0 jika sama
-  function compareVersions(a, b) {
-    const pa = parseVersion(a);
-    const pb = parseVersion(b);
-    const len = Math.max(pa.length, pb.length);
-    for (let i = 0; i < len; i++) {
-      const na = pa[i] || 0;
-      const nb = pb[i] || 0;
-      if (na > nb) return 1;
-      if (na < nb) return -1;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      }).catch(() => {});
     }
-    return 0;
-  }
 
-  function hideForceUpdateModal() {
-    const modal = document.getElementById("forceUpdateModal");
-    if (modal) {
-      modal.style.display = "none";
+    function parseVersion(v) {
+      return String(v || "0.0.0")
+        .trim()
+        .replace(/^v/i, "")
+        .split(".")
+        .map(n => parseInt(n, 10) || 0);
     }
-    document.removeEventListener("backbutton", exitAppForce, false);
-    if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
-      backButtonSubscription.remove();
-      backButtonSubscription = null;
-    }
-  }
 
-  async function showForceUpdateModal(latestVersion, notes, apkUrl) {
-    const modal = document.getElementById("forceUpdateModal");
-    const msg = document.getElementById("updateMsg");
-    const btnYes = document.getElementById("btnAcceptUpdate");
-    const btnNo = document.getElementById("btnDeclineUpdate");
-    if (!modal || !msg || !btnYes || !btnNo) return;
-
-    msg.innerHTML =
-      `Versi terbaru <b>v${latestVersion}</b> tersedia.<br><br>` +
-      `<small style="color:#aaa;">${notes || "Wajib memperbarui aplikasi untuk melanjutkan."}</small>` +
-      `<br><br>Apakah Anda ingin update sekarang?`;
-
-    modal.style.display = "flex";
-
-    btnYes.onclick = () => {
-      if (apkUrl) {
-        window.location.href = apkUrl;
+    function compareVersions(a, b) {
+      const pa = parseVersion(a);
+      const pb = parseVersion(b);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
       }
-    };
+      return 0;
+    }
 
-    btnNo.onclick = () => {
-      exitAppForce();
-    };
-
-    document.removeEventListener("backbutton", exitAppForce, false);
-    document.addEventListener("backbutton", exitAppForce, false);
-
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    function hideForceUpdateModal() {
+      const modal = document.getElementById("forceUpdateModal");
+      if (modal) {
+        modal.style.display = "none";
+      }
+      document.removeEventListener("backbutton", exitAppForce, false);
       if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
         backButtonSubscription.remove();
+        backButtonSubscription = null;
       }
-      backButtonSubscription = await window.Capacitor.Plugins.App.addListener("backButton", () => {
+    }
+
+    async function showForceUpdateModal(latestVersion, notes, apkUrl) {
+      const modal = document.getElementById("forceUpdateModal");
+      const msg = document.getElementById("updateMsg");
+      const btnYes = document.getElementById("btnAcceptUpdate");
+      const btnNo = document.getElementById("btnDeclineUpdate");
+      if (!modal || !msg || !btnYes || !btnNo) return;
+
+      msg.innerHTML =
+        `Versi terbaru <b>v${latestVersion}</b> tersedia.<br><br>` +
+        `<small style="color:#aaa;">${notes || "Wajib memperbarui aplikasi untuk melanjutkan."}</small>` +
+        `<br><br>Apakah Anda ingin update sekarang?`;
+
+      modal.style.display = "flex";
+
+      btnYes.onclick = () => {
+        if (apkUrl) {
+          window.location.href = apkUrl;
+        }
+      };
+
+      btnNo.onclick = () => {
         exitAppForce();
+      };
+
+      document.removeEventListener("backbutton", exitAppForce, false);
+      document.addEventListener("backbutton", exitAppForce, false);
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
+          backButtonSubscription.remove();
+        }
+        backButtonSubscription = await window.Capacitor.Plugins.App.addListener("backButton", () => {
+          exitAppForce();
+        });
+      }
+    }
+
+    async function fetchLatestVersion() {
+      for (const baseUrl of VERSION_URLS) {
+        const url = baseUrl.includes("?t=")
+          ? baseUrl.replace(/t=\d+/, "t=" + Date.now())
+          : baseUrl + (baseUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (json && json.latestVersion) {
+            return json;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function checkForceUpdate() {
+      if (FORCE_SHOW_MODAL_FOR_TEST) {
+        await showForceUpdateModal(
+          "9.9.9",
+          "Tes paksa modal update & keluar aplikasi.",
+          "https://github.com/nurrizalsosmed/tourtrack-live/releases"
+        );
+        return;
+      }
+
+      const data = await fetchLatestVersion();
+      if (!data) return;
+
+      if (compareVersions(CURRENT_APP_VERSION, data.latestVersion) >= 0) {
+        hideForceUpdateModal();
+        return;
+      }
+
+      await showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl);
+    }
+
+    function exitAppForce() {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        window.Capacitor.Plugins.App.exitApp();
+      } else {
+        document.body.innerHTML =
+          "<div style='background:#000;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:sans-serif;'>Aplikasi dikunci. Silakan update ke versi terbaru untuk menggunakan TourTrack Live.</div>";
+      }
+    }
+
+    hideForceUpdateModal();
+    checkForceUpdate();
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkForceUpdate();
+    });
+
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) checkForceUpdate();
       });
     }
-  }
-
-  async function fetchLatestVersion() {
-    for (const baseUrl of VERSION_URLS) {
-      const url = baseUrl.includes("?t=")
-        ? baseUrl.replace(/t=\d+/, "t=" + Date.now())
-        : baseUrl + (baseUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
-        clearTimeout(timer);
-        if (!res.ok) continue;
-        const json = await res.json();
-        if (json && json.latestVersion) {
-          return json;
-        }
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  async function checkForceUpdate() {
-    if (FORCE_SHOW_MODAL_FOR_TEST) {
-      await showForceUpdateModal(
-        "9.9.9",
-        "Tes paksa modal update & keluar aplikasi.",
-        "https://github.com/nurrizalsosmed/tourtrack-live/releases"
-      );
-      return;
-    }
-
-    const data = await fetchLatestVersion();
-    if (!data) return;
-
-    // Jika versi APK sudah >= latestVersion, pastikan modal tertutup
-    if (compareVersions(CURRENT_APP_VERSION, data.latestVersion) >= 0) {
-      hideForceUpdateModal();
-      return;
-    }
-
-    await showForceUpdateModal(data.latestVersion, data.notes, data.apkUrl);
-  }
-
-  function exitAppForce() {
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-      window.Capacitor.Plugins.App.exitApp();
-    } else {
-      document.body.innerHTML =
-        "<div style='background:#000;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:sans-serif;'>Aplikasi dikunci. Silakan update ke versi terbaru untuk menggunakan TourTrack Live.</div>";
-    }
-  }
-
-  hideForceUpdateModal();
-  checkForceUpdate();
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkForceUpdate();
-  });
-
-  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-    window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
-      if (isActive) checkForceUpdate();
-    });
-  }
-</script>
-
-
-  
+  </script>
 </body>
 </html>
