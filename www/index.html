@@ -231,11 +231,11 @@
     .room-info { min-width: 0; }
     .room-info h2 { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .room-info span { font-size: 11px; color: #facc15; font-weight: 700; }
-    .top-actions { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-    .btn-pin { padding: 7px 8px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+    .top-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .btn-pin { padding: 7px 9px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 11px; font-weight: 800; cursor: pointer; }
     .btn-pin.active { background: #dc2626; border-color: #fca5a5; color: #fff; }
-    .btn-clear-wp { padding: 7px 8px; border-radius: 8px; border: 1px solid #f97316; background: rgba(249,115,22,0.18); color: #fed7aa; font-size: 10.5px; font-weight: 800; cursor: pointer; }
-    .btn-exit { padding: 7px 9px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .btn-clear-wp { padding: 7px 9px; border-radius: 8px; border: 1px solid #f97316; background: rgba(249,115,22,0.18); color: #fed7aa; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .btn-exit { padding: 7px 10px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11px; font-weight: 700; cursor: pointer; }
 
     .hud-row { position: absolute; top: 74px; left: 12px; right: 12px; z-index: 500; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; pointer-events: none; }
     .hud-pill { background: rgba(12, 12, 15, 0.92); border: 1px solid #3f3f46; color: #fafafa; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
@@ -420,7 +420,6 @@
         <span id="activeRoomCode">TRG-884</span>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn-pin active" id="btnFollow" onclick="toggleFollowMe()">Follow ON</button>
         <button type="button" class="btn-pin" id="btnPinMode" onclick="togglePinMode()">Set Tikum</button>
         <button type="button" class="btn-clear-wp hidden" id="btnClearWp" onclick="clearWaypoint()">Hapus Tikum</button>
         <button type="button" class="btn-exit" onclick="exitRoom()">Keluar</button>
@@ -542,7 +541,6 @@
     let wpMarker = null;
     let wpLine = null;
     let pinMode = false;
-    let followMe = true;
     let markerAnimFrame = null;
     let markerAnimState = {};
     let headingState = {};
@@ -850,22 +848,6 @@
       btn.disabled = false;
     }
 
-    function updateFollowButton() {
-      const btn = document.getElementById('btnFollow');
-      if (!btn) return;
-      btn.classList.toggle('active', followMe);
-      btn.textContent = followMe ? 'Follow ON' : 'Follow OFF';
-    }
-
-    function toggleFollowMe() {
-      followMe = !followMe;
-      updateFollowButton();
-      const me = membersData[myUid];
-      if (followMe && me && typeof me.lat === 'number' && map) {
-        map.flyTo([me.lat, me.lng], Math.max(map.getZoom(), 16), { duration: 0.5 });
-      }
-    }
-
     function togglePinMode() {
       pinMode = !pinMode;
       const btn = document.getElementById('btnPinMode');
@@ -890,7 +872,6 @@
       currentRoomTitle = title;
       centeredOnce = false;
       pinMode = false;
-      followMe = true;
       markerAnimState = {};
       headingState = {};
       sosSeenMap = {};
@@ -898,7 +879,6 @@
       processedOfferIds.clear();
       processedAnswerIds.clear();
       dismissSosBanner();
-      updateFollowButton();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
@@ -912,7 +892,7 @@
       document.getElementById('mapScreen').classList.remove('hidden');
 
       if (!map) {
-        map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 15);
+        map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 16);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
         map.on('click', async e => {
           if (!pinMode || !currentRoom) return;
@@ -923,13 +903,6 @@
           document.getElementById('btnPinMode').textContent = 'Set Tikum';
         });
       }
-      map.off('dragstart');
-      map.on('dragstart', () => {
-        if (followMe) {
-          followMe = false;
-          updateFollowButton();
-        }
-      });
       setTimeout(() => map.invalidateSize(), 150);
 
       if (metaRef) metaRef.off();
@@ -1385,7 +1358,7 @@
 
         marker.setLatLng([lat, lng]);
 
-        if (id === myUid && followMe && map && now - lastFollowAt > 120) {
+        if (id === myUid && map && now - lastFollowAt > 120) {
           lastFollowAt = now;
           map.panTo([lat, lng], { animate: false });
         }
@@ -1446,7 +1419,7 @@
 
         if (!markers[id]) {
           markers[id] = L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(popup);
-          if (id === myUid && followMe) {
+          if (id === myUid) {
             map.setView([m.lat, m.lng], Math.max(map.getZoom(), 16), { animate: true });
           }
           return;
@@ -1468,6 +1441,9 @@
           if (!markerAnimFrame) {
             markerAnimFrame = requestAnimationFrame(animateMarkers);
           }
+        } else if (id === myUid && now - lastFollowAt > 300) {
+          lastFollowAt = now;
+          map.panTo([m.lat, m.lng], { animate: false });
         }
       });
     }
