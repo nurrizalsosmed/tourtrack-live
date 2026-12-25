@@ -96,17 +96,6 @@
       50% { transform: translateX(90%); width: 75%; }
       100% { transform: translateX(220%); width: 55%; }
     }
-    .intro-skip {
-      margin-top: 18px;
-      background: transparent;
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      color: #fde047;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
 
     /* LOBBY RACING / MOTOR CLUB */
     #lobby {
@@ -302,7 +291,6 @@
       <div class="intro-title">Tour<span>Track</span> Live</div>
       <p class="intro-sub">Radar koordinat konvoi, pin tikum, alert SOS, dan PTT WebRTC untuk rombongan.</p>
       <div class="intro-bar"><i></i></div>
-      <button type="button" class="intro-skip" onclick="dismissIntroSplash()">Lewati</button>
     </div>
   </div>
 
@@ -1448,7 +1436,7 @@
       "https://nurrizalsosmed.github.io/tourtrack-live/version.json?t=" + Date.now()
     ];
 
-    let backButtonSubscription = null;
+    let normalBackSub = null;
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
@@ -1477,16 +1465,45 @@
       return 0;
     }
 
+    function isForceUpdateVisible() {
+      const modal = document.getElementById("forceUpdateModal");
+      return !!(modal && modal.style.display === "flex");
+    }
+
+    function handleBackNavigation() {
+      if (isForceUpdateVisible()) {
+        exitAppForce();
+        return;
+      }
+      const mapEl = document.getElementById("mapScreen");
+      if (mapEl && !mapEl.classList.contains("hidden")) {
+        exitRoom();
+        return;
+      }
+      exitAppForce();
+    }
+
+    async function bindCapacitorBackButton() {
+      document.removeEventListener("backbutton", handleBackNavigation, false);
+      document.addEventListener("backbutton", handleBackNavigation, false);
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        if (normalBackSub && typeof normalBackSub.remove === "function") {
+          normalBackSub.remove();
+          normalBackSub = null;
+        }
+        normalBackSub = await window.Capacitor.Plugins.App.addListener("backButton", () => {
+          handleBackNavigation();
+        });
+      }
+    }
+
     function hideForceUpdateModal() {
       const modal = document.getElementById("forceUpdateModal");
       if (modal) {
         modal.style.display = "none";
       }
-      document.removeEventListener("backbutton", exitAppForce, false);
-      if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
-        backButtonSubscription.remove();
-        backButtonSubscription = null;
-      }
+      bindCapacitorBackButton();
     }
 
     async function showForceUpdateModal(latestVersion, notes, apkUrl) {
@@ -1513,17 +1530,7 @@
         exitAppForce();
       };
 
-      document.removeEventListener("backbutton", exitAppForce, false);
-      document.addEventListener("backbutton", exitAppForce, false);
-
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-        if (backButtonSubscription && typeof backButtonSubscription.remove === "function") {
-          backButtonSubscription.remove();
-        }
-        backButtonSubscription = await window.Capacitor.Plugins.App.addListener("backButton", () => {
-          exitAppForce();
-        });
-      }
+      bindCapacitorBackButton();
     }
 
     async function fetchLatestVersion() {
@@ -1576,6 +1583,7 @@
       }
     }
 
+    bindCapacitorBackButton();
     hideForceUpdateModal();
     checkForceUpdate();
 
