@@ -147,35 +147,51 @@
     @keyframes sosFlash { from { opacity: 1; } to { opacity: 0.65; } }
     .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 11px 14px 15px; }
 
-    /* PANEL KONFIRMASI TUJUAN */
-    .dest-picker {
-      background: #09090b; border: 1px solid #3f3f46; border-radius: 12px;
-      padding: 8px; margin-bottom: 8px; max-height: 168px; overflow-y: auto;
+    /* FLOATING DROPDOWN (AUTOCOMPLETE & POI) */
+    .floating-results {
+      position: absolute; left: 14px; right: 14px; bottom: calc(100% + 8px); z-index: 700;
+      background: rgba(15, 15, 19, 0.97); backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 204, 21, 0.45); border-radius: 14px;
+      padding: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      max-height: 235px; overflow-y: auto;
     }
-    .dest-picker-head {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 10.5px; color: #facc15; font-weight: 800; margin-bottom: 6px; text-transform: uppercase;
-    }
-    .dest-picker-close {
-      background: transparent; border: 1px solid #52525b; color: #e4e4e7;
-      border-radius: 6px; padding: 2px 7px; font-size: 10px; cursor: pointer;
-    }
-    .dest-item {
+    .floating-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 8px; border-radius: 9px; background: #141418; border: 1px solid #27272a;
-      margin-bottom: 6px;
+      padding: 2px 4px 6px; border-bottom: 1px solid #27272a; margin-bottom: 6px;
+      font-size: 10.5px; font-weight: 800; color: #facc15; text-transform: uppercase;
     }
-    .dest-item:last-child { margin-bottom: 0; }
-    .dest-item-info { min-width: 0; }
-    .dest-item-info b { display: block; font-size: 12.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dest-item-info small { display: block; font-size: 10.5px; color: #a1a1aa; margin-top: 2px; }
-    .dest-item-info .city-tag { color: #fde047; font-weight: 700; }
-    .btn-pick-route {
-      flex-shrink: 0; padding: 7px 10px; border-radius: 8px; border: none;
-      background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;
+    .floating-close {
+      background: #27272a; border: none; color: #e4e4e7;
+      border-radius: 6px; padding: 3px 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .float-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 10px; background: #18181b; border: 1px solid #27272a;
+      margin-bottom: 6px; cursor: pointer;
+    }
+    .float-item:last-child { margin-bottom: 0; }
+    .float-item:active { background: #27272a; border-color: #facc15; }
+    .float-item-info { min-width: 0; flex: 1; }
+    .float-item-info b { display: block; font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .float-item-info small { display: block; font-size: 11px; color: #a1a1aa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .float-item-info .city-tag { color: #fde047; font-weight: 800; }
+    .float-go-pill {
+      flex-shrink: 0; padding: 6px 10px; border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+      font-size: 11px; font-weight: 900; white-space: nowrap;
+    }
+    .float-fallback {
+      margin-top: 6px; padding: 9px 10px; border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12); border: 1px dashed rgba(250, 204, 21, 0.5);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11.5px; color: #fef08a;
+    }
+    .float-fallback a {
+      padding: 6px 10px; border-radius: 8px; background: #f59e0b; color: #09090b;
+      font-weight: 900; text-decoration: none; white-space: nowrap; font-size: 11px;
     }
 
-    /* TUJUAN & RUTE INTERNAL LEAFLET */
+    /* TUJUAN & RUTE INTERNAL LEAFLET + OSRM */
     .dest-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
     .dest-input {
       flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
@@ -185,6 +201,11 @@
     .btn-go {
       padding: 9px 11px; border-radius: 10px; border: 1px solid #38bdf8;
       background: rgba(14, 165, 233, 0.24); color: #bae6fd; font-size: 11.5px; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-focus-me {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid #facc15;
+      background: rgba(250, 204, 21, 0.16); color: #fef08a; font-size: 11px; font-weight: 900;
       cursor: pointer; white-space: nowrap;
     }
     .btn-clear-route {
@@ -200,7 +221,7 @@
     }
     .nearby-scroll::-webkit-scrollbar { display: none; }
     .near-btn {
-      flex-shrink: 0; padding: 7px 11px; border-radius: 999px;
+      flex-shrink: 0; padding: 7px 12px; border-radius: 999px;
       border: 1px solid rgba(250, 204, 21, 0.45); background: #18181b; color: #fef08a;
       font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
@@ -235,10 +256,6 @@
     .pin { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.6); }
     .pin-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.65); background: #18181b; display: block; }
     .wp-pin { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 950; color: #09090b; background: #facc15; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.65); }
-    .popup-route-btn {
-      margin-top: 6px; padding: 5px 8px; border-radius: 6px; border: none;
-      background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;
-    }
   </style>
 </head>
 <body>
@@ -247,7 +264,7 @@
     <div class="intro-box">
       <div class="radar-ring">TT</div>
       <div class="intro-title">Tour<span>Track</span> Live</div>
-      <p class="intro-sub">Radar koordinat konvoi, rute OpenStreetMap internal, pin tikum, alert SOS, dan PTT WebRTC.</p>
+      <p class="intro-sub">Radar koordinat konvoi, rute OSRM internal, dropdown melayang, pin tikum, SOS, dan PTT WebRTC.</p>
       <div class="intro-bar"><i></i></div>
     </div>
   </div>
@@ -259,10 +276,10 @@
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
-        <p>Komando barisan touring privat: peta OpenStreetMap internal, rute mobil di app, pin tikum, alert SOS & PTT WebRTC.</p>
+        <p>Komando barisan touring privat: peta gratis OSM + Overpass bertingkat, rute mobil OSRM, SOS & PTT WebRTC.</p>
         <div class="chips">
-          <span class="chip">OSM Internal</span>
-          <span class="chip">Tikum Pin</span>
+          <span class="chip">OSM Gratis</span>
+          <span class="chip">Overpass POI</span>
           <span class="chip">SOS Beep</span>
           <span class="chip">PTT WebRTC</span>
         </div>
@@ -375,17 +392,23 @@
     <div id="map"></div>
 
     <div class="bottom-panel">
-      <div class="dest-picker hidden" id="destPicker">
-        <div class="dest-picker-head">
-          <span id="destPickerTitle">Pilih Tujuan</span>
-          <button type="button" class="dest-picker-close" onclick="closeDestPicker()">Tutup</button>
+      <!-- DROPDOWN MELAYANG (AUTOCOMPLETE & POI TERDEKAT) -->
+      <div class="floating-results hidden" id="floatingResults">
+        <div class="floating-head">
+          <span id="floatingTitle">Pilih Lokasi</span>
+          <button type="button" class="floating-close" onclick="closeFloatingResults()">Tutup</button>
         </div>
-        <div id="destPickerList"></div>
+        <div id="floatingList"></div>
+        <div class="float-fallback hidden" id="floatingFallback">
+          <span id="fallbackText">Kosong di peta gratis?</span>
+          <a id="fallbackGmapsLink" href="#" target="_blank" rel="noopener">Buka GMaps</a>
+        </div>
       </div>
 
       <div class="dest-row">
-        <input type="text" class="dest-input" id="destInput" placeholder="Tujuan (kosong = ke Tikum)..." />
-        <button type="button" class="btn-go" onclick="routeToDestinationInApp()">Cari Tujuan</button>
+        <input type="text" class="dest-input" id="destInput" placeholder="Ketik tujuan (kosong = ke Tikum)..." autocomplete="off" />
+        <button type="button" class="btn-go" onclick="handleDestAction()">Ke Tikum</button>
+        <button type="button" class="btn-focus-me" onclick="focusOnMe(17)">Posisiku</button>
         <button type="button" class="btn-clear-route hidden" id="btnClearRoute" onclick="clearRouteOverlay()">Hapus</button>
       </div>
 
@@ -435,12 +458,22 @@
       ]
     };
 
-    // Tambah tombol tempat terdekat cukup dari array ini
     const NEARBY_PLACES = [
-      { label: 'Mushola', query: 'mushola masjid' },
-      { label: 'Bengkel', query: 'bengkel mobil' },
-      { label: 'Tempat Makan', query: 'rumah makan restoran' },
-      { label: 'SPBU', query: 'SPBU Pertamina' }
+      { label: 'Mushola', filter: '["amenity"="place_of_worship"]', nomQuery: 'mushola masjid' },
+      { label: 'Bengkel', filter: '["shop"~"car_repair|motorcycle_repair"]', nomQuery: 'bengkel' },
+      { label: 'Tempat Makan', filter: '["amenity"~"restaurant|food_court"]', nomQuery: 'rumah makan warung' },
+      { label: 'SPBU', filter: '["amenity"="fuel"]', nomQuery: 'SPBU Pertamina' },
+      { label: 'Minimarket', filter: '["shop"~"convenience|supermarket"]', nomQuery: 'minimarket alfamart indomaret' },
+      { label: 'Tambal Ban', filter: '["service:vehicle:tyres"="yes"]', nomQuery: 'tambal ban' },
+      { label: 'ATM / Bank', filter: '["amenity"~"atm|bank"]', nomQuery: 'ATM bank' },
+      { label: 'Apotek / Klinik', filter: '["amenity"~"pharmacy|clinic"]', nomQuery: 'apotek klinik' },
+      { label: 'Rest Area', filter: '["highway"="rest_area"]', nomQuery: 'rest area' },
+      { label: 'Kafe / Kopi', filter: '["amenity"="cafe"]', nomQuery: 'kafe kopi' }
+    ];
+
+    const OVERPASS_ENDPOINTS = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
     ];
 
     const AVATAR_KEY = 'tourtrack_avatar_v1';
@@ -471,7 +504,7 @@
 
     let myRole = 'RC', myAvatar = '', mode = 'create', map, markers = {}, membersData = {};
     let waypointData = null, wpMarker = null, wpLine = null, pinMode = false;
-    let routeLayer = null, searchMarkersLayer = null, candidatePlaces = [];
+    let routeLayer = null, searchMarkersLayer = null, autocompleteTimer = null;
     let markerAnimFrame = null, markerAnimState = {}, headingState = {}, lastFollowAt = 0;
     let roomMaxDistance = 500, currentRoom = null, currentRoomTitle = '';
     let deviceId = getDeviceId(), mySlotKey = getSlotKey('RC');
@@ -485,8 +518,7 @@
 
     function formatDuration(seconds) {
       const totalMin = Math.max(1, Math.round((seconds || 0) / 60));
-      const jam = Math.floor(totalMin / 60);
-      const mnt = totalMin % 60;
+      const jam = Math.floor(totalMin / 60), mnt = totalMin % 60;
       if (jam > 0) return mnt > 0 ? `${jam} jam ${mnt} mnt` : `${jam} jam`;
       return `${mnt} mnt`;
     }
@@ -496,43 +528,6 @@
       return `${Math.round(meters)} m`;
     }
 
-    function extractCityName(place) {
-      const addr = place.address || {};
-      const city = addr.city || addr.town || addr.municipality || addr.county || addr.regency || '';
-      const prov = addr.state || '';
-      if (city && prov && city !== prov) return `${city}, ${prov}`;
-      if (city || prov) return city || prov;
-      const parts = (place.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
-      return parts.slice(1, 3).join(', ') || 'Lokasi tidak diketahui';
-    }
-
-    function closeDestPicker() {
-      const picker = document.getElementById('destPicker');
-      if (picker) picker.classList.add('hidden');
-    }
-
-    function renderNearbyButtons() {
-      const wrap = document.getElementById('nearbyScroll');
-      if (!wrap) return;
-      wrap.innerHTML = NEARBY_PLACES.map(p =>
-        `<button type="button" class="near-btn" onclick="searchNearbyInApp('${encodeURIComponent(p.query)}','${encodeURIComponent(p.label)}')">${p.label}</button>`
-      ).join('');
-    }
-
-    function ensureRouteLayers() {
-      if (!map) return;
-      if (!searchMarkersLayer) searchMarkersLayer = L.layerGroup().addTo(map);
-    }
-
-    function clearRouteOverlay() {
-      if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; }
-      if (searchMarkersLayer) searchMarkersLayer.clearLayers();
-      closeDestPicker();
-      const btn = document.getElementById('btnClearRoute');
-      if (btn) btn.classList.add('hidden');
-      document.getElementById('pttInfo').textContent = 'Rute dibersihkan.';
-    }
-
     function getOriginLatLng() {
       const me = membersData[mySlotKey];
       if (me && typeof me.lat === 'number' && typeof me.lng === 'number') return { lat: me.lat, lng: me.lng };
@@ -540,12 +535,57 @@
       return { lat: -6.306, lng: 107.302 };
     }
 
-    async function drawDrivingRouteInApp(destLat, destLng, label = 'Tujuan', cityText = '') {
+    function focusOnMe(zoomLevel = 17) {
+      if (!map) return;
+      const pos = getOriginLatLng();
+      map.setView([pos.lat, pos.lng], zoomLevel, { animate: true });
+    }
+
+    function ensureRouteLayers() {
+      if (!map) return;
+      if (!searchMarkersLayer) searchMarkersLayer = L.layerGroup().addTo(map);
+    }
+
+    function closeFloatingResults() {
+      const el = document.getElementById('floatingResults');
+      if (el) el.classList.add('hidden');
+    }
+
+    function setFallbackLink(queryText) {
+      const origin = getOriginLatLng();
+      const fb = document.getElementById('floatingFallback');
+      const link = document.getElementById('fallbackGmapsLink');
+      const text = document.getElementById('fallbackText');
+      if (!fb || !link || !text) return;
+      link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText + ' dekat ' + origin.lat + ',' + origin.lng)}`;
+      text.textContent = `Kurang lengkap di OSM?`;
+      fb.classList.remove('hidden');
+    }
+
+    function clearRouteOverlay() {
+      if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; }
+      if (searchMarkersLayer) searchMarkersLayer.clearLayers();
+      closeFloatingResults();
+      const btn = document.getElementById('btnClearRoute');
+      if (btn) btn.classList.add('hidden');
+      document.getElementById('pttInfo').textContent = 'Rute dibersihkan.';
+      focusOnMe(16);
+    }
+
+    function renderNearbyButtons() {
+      const wrap = document.getElementById('nearbyScroll');
+      if (!wrap) return;
+      wrap.innerHTML = NEARBY_PLACES.map((p, idx) =>
+        `<button type="button" class="near-btn" onclick="searchNearbyTiered(${idx})">${p.label}</button>`
+      ).join('');
+    }
+
+    async function drawDrivingRouteOSRM(destLat, destLng, label = 'Tujuan', cityText = '') {
       ensureRouteLayers();
       const origin = getOriginLatLng();
       const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error('Gagal mengambil rute mobil OSM.');
+      if (!res.ok) throw new Error('Gagal mengambil rute mobil OSRM.');
       const data = await res.json();
       const route = data.routes && data.routes[0];
       if (!route) throw new Error('Rute tidak ditemukan.');
@@ -557,108 +597,162 @@
 
       const jarak = formatDistanceMeters(route.distance);
       const estimasi = formatDuration(route.duration);
-      const kotaSuffix = cityText ? ` (${cityText})` : '';
-      document.getElementById('pttInfo').textContent = `Rute ke ${label}${kotaSuffix}: ${jarak} • Est. ${estimasi}`;
+      const kota = cityText ? ` (${cityText})` : '';
+      document.getElementById('pttInfo').textContent = `Rute ke ${label}${kota}: ${jarak} • Est. ${estimasi}`;
       document.getElementById('btnClearRoute').classList.remove('hidden');
-      closeDestPicker();
-      map.fitBounds(routeLayer.getBounds(), { padding: [55, 55] });
+      closeFloatingResults();
+
+      // Fokus langsung ke ikon pengguna setelah rute terbentuk
+      setTimeout(() => focusOnMe(17), 160);
     }
 
-    async function searchPlacesInApp(query, label, options = {}) {
+    function showFloatingList(title, items, fallbackQuery) {
       ensureRouteLayers();
-      const origin = getOriginLatLng();
-      const boundedParam = options.strictNearby
-        ? '&bounded=1&viewbox=' + encodeURIComponent(`${origin.lng - 0.12},${origin.lat + 0.12},${origin.lng + 0.12},${origin.lat - 0.12}`)
-        : '';
-      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5${boundedParam}&q=${encodeURIComponent(query)}`;
-
-      document.getElementById('pttInfo').textContent = `Mencari ${label}...`;
-      const res = await fetch(url, { headers: { 'Accept-Language': 'id' } });
-      const rawPlaces = res.ok ? await res.json() : [];
-
       searchMarkersLayer.clearLayers();
-      if (!rawPlaces.length) {
-        document.getElementById('pttInfo').textContent = `${label} tidak ditemukan.`;
+      const box = document.getElementById('floatingResults');
+      const list = document.getElementById('floatingList');
+      document.getElementById('floatingTitle').textContent = title;
+
+      if (!items.length) {
+        list.innerHTML = `<div class="float-item"><div class="float-item-info"><b>Tidak ada hasil di peta gratis</b><small>Coba geser lokasi atau buka Google Maps cadangan</small></div></div>`;
+        setFallbackLink(fallbackQuery);
+        box.classList.remove('hidden');
+        document.getElementById('btnClearRoute').classList.remove('hidden');
         return;
       }
 
-      candidatePlaces = rawPlaces.map((p, idx) => {
-        const lat = Number(p.lat), lng = Number(p.lon);
-        const name = (p.name || (p.display_name || label).split(',')[0] || label).trim();
-        const city = extractCityName(p);
-        const straightDist = map ? map.distance([origin.lat, origin.lng], [lat, lng]) : 0;
-        return { idx, lat, lng, name, city, straightDist };
-      }).sort((a, b) => a.straightDist - b.straightDist);
+      list.innerHTML = items.map((it, idx) => {
+        const safeName = it.name.replace(/'/g, '');
+        const safeCity = (it.city || '').replace(/'/g, '');
+        L.circleMarker([it.lat, it.lng], {
+          radius: 8, color: '#09090b', weight: 2, fillColor: '#facc15', fillOpacity: 1
+        }).addTo(searchMarkersLayer);
 
-      const bounds = [[origin.lat, origin.lng]];
-      candidatePlaces.forEach((c, i) => {
-        bounds.push([c.lat, c.lng]);
-        const safeName = c.name.replace(/'/g, '');
-        const safeCity = c.city.replace(/'/g, '');
-        const marker = L.circleMarker([c.lat, c.lng], {
-          radius: 9, color: '#09090b', weight: 2, fillColor: '#facc15', fillOpacity: 1
-        })
-          .bindPopup(
-            `<b>${i + 1}. ${safeName}</b><br><small>${safeCity} • ±${formatDistanceMeters(c.straightDist)}</small><br>` +
-            `<button class="popup-route-btn" onclick="window.__pickRoute(${c.lat},${c.lng},'${safeName}','${safeCity}')">Buat Rute Ini</button>`
-          )
-          .addTo(searchMarkersLayer);
-        if (i === 0) marker.openPopup();
-      });
-
-      const picker = document.getElementById('destPicker');
-      const listEl = document.getElementById('destPickerList');
-      document.getElementById('destPickerTitle').textContent = `Hasil "${label}" — pastikan kota & jarak`;
-      listEl.innerHTML = candidatePlaces.map((c, i) => {
-        const safeName = c.name.replace(/'/g, '');
-        const safeCity = c.city.replace(/'/g, '');
         return `
-          <div class="dest-item">
-            <div class="dest-item-info">
-              <b>${i + 1}. ${c.name}</b>
-              <small><span class="city-tag">${c.city}</span> • ±${formatDistanceMeters(c.straightDist)}</small>
+          <div class="float-item" onclick="window.__pickFreeRoute(${it.lat},${it.lng},'${safeName}','${safeCity}')">
+            <div class="float-item-info">
+              <b>${idx + 1}. ${it.name}</b>
+              <small><span class="city-tag">${it.city || 'OSM'}</span> • ±${formatDistanceMeters(it.dist)}</small>
             </div>
-            <button type="button" class="btn-pick-route" onclick="window.__pickRoute(${c.lat},${c.lng},'${safeName}','${safeCity}')">Buat Rute</button>
+            <span class="float-go-pill">Rute</span>
           </div>
         `;
       }).join('');
 
-      picker.classList.remove('hidden');
+      setFallbackLink(fallbackQuery);
+      box.classList.remove('hidden');
       document.getElementById('btnClearRoute').classList.remove('hidden');
-      document.getElementById('pttInfo').textContent = `Pilih salah satu ${label} di atas untuk membuat rute.`;
-      map.fitBounds(bounds, { padding: [55, 55] });
     }
 
-    window.__pickRoute = (lat, lng, name, city = '') => {
-      drawDrivingRouteInApp(lat, lng, name, city).catch(err => {
+    window.__pickFreeRoute = (lat, lng, name, city) => {
+      drawDrivingRouteOSRM(lat, lng, name, city).catch(err => {
         document.getElementById('pttInfo').textContent = err.message;
       });
     };
 
-    function searchNearbyInApp(encQuery, encLabel) {
-      const q = decodeURIComponent(encQuery || '');
-      const lbl = decodeURIComponent(encLabel || q);
-      searchPlacesInApp(q, lbl, { strictNearby: true }).catch(err => {
-        document.getElementById('pttInfo').textContent = err.message;
-      });
+    async function queryOverpassRadius(filter, lat, lng, radiusMeters) {
+      const query = `[out:json][timeout:10];(node${filter}(around:${radiusMeters},${lat},${lng});way${filter}(around:${radiusMeters},${lat},${lng}););out center 15;`;
+      for (const ep of OVERPASS_ENDPOINTS) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 7000);
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: 'data=' + encodeURIComponent(query),
+            signal: ctrl.signal
+          });
+          clearTimeout(t);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && Array.isArray(data.elements) && data.elements.length) return data.elements;
+        } catch (_) {}
+      }
+      return [];
     }
 
-    function routeToDestinationInApp() {
-      const destText = (document.getElementById('destInput')?.value || '').trim();
-      if (!destText) {
-        if (waypointData && typeof waypointData.lat === 'number' && typeof waypointData.lng === 'number') {
-          drawDrivingRouteInApp(waypointData.lat, waypointData.lng, 'Tikum', 'Pin Room').catch(err => {
+    async function searchNearbyTiered(index) {
+      const poi = NEARBY_PLACES[index];
+      if (!poi) return;
+      const origin = getOriginLatLng();
+      const tiers = [1500, 5000, 15000];
+      document.getElementById('pttInfo').textContent = `Mencari ${poi.label} terdekat (radius bertingkat)...`;
+
+      let elements = [];
+      let usedRadius = tiers[tiers.length - 1];
+      for (const r of tiers) {
+        usedRadius = r;
+        elements = await queryOverpassRadius(poi.filter, origin.lat, origin.lng, r);
+        if (elements.length >= 2) break;
+      }
+
+      let items = elements.map(el => {
+        const lat = el.lat ?? (el.center && el.center.lat);
+        const lng = el.lon ?? (el.center && el.center.lon);
+        if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+        const tags = el.tags || {};
+        const name = tags.name || tags['name:id'] || `${poi.label} (tanpa nama)`;
+        const city = tags['addr:village'] || tags['addr:city'] || `Radius ${formatDistanceMeters(usedRadius)}`;
+        const dist = map ? map.distance([origin.lat, origin.lng], [lat, lng]) : 0;
+        return { lat, lng, name, city, dist };
+      }).filter(Boolean).sort((a, b) => a.dist - b.dist).slice(0, 8);
+
+      if (!items.length) {
+        const vb = `${origin.lng - 0.14},${origin.lat + 0.14},${origin.lng + 0.14},${origin.lat - 0.14}`;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&bounded=1&viewbox=${encodeURIComponent(vb)}&q=${encodeURIComponent(poi.nomQuery)}`, { headers: { 'Accept-Language': 'id' } });
+          const raw = res.ok ? await res.json() : [];
+          items = raw.map(p => {
+            const lat = Number(p.lat), lng = Number(p.lon);
+            const dist = map ? map.distance([origin.lat, origin.lng], [lat, lng]) : 0;
+            return { lat, lng, name: (p.display_name || poi.label).split(',')[0], city: 'Nominatim', dist };
+          }).sort((a, b) => a.dist - b.dist);
+        } catch (_) {}
+      }
+
+      showFloatingList(`${poi.label} Terdekat (OSM)`, items, poi.nomQuery);
+      document.getElementById('pttInfo').textContent = items.length
+        ? `Ditemukan ${items.length} ${poi.label} (cek ≤ ${formatDistanceMeters(usedRadius)}).`
+        : `${poi.label} kosong di OSM — cek Google Maps cadangan.`;
+    }
+
+    function triggerAutocomplete() {
+      const text = (document.getElementById('destInput')?.value || '').trim();
+      if (autocompleteTimer) clearTimeout(autocompleteTimer);
+      if (text.length < 2) { closeFloatingResults(); return; }
+
+      autocompleteTimer = setTimeout(async () => {
+        const origin = getOriginLatLng();
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=${encodeURIComponent(text)}`, { headers: { 'Accept-Language': 'id' } });
+          const raw = res.ok ? await res.json() : [];
+          const items = raw.map(p => {
+            const lat = Number(p.lat), lng = Number(p.lon);
+            const addr = p.address || {};
+            const city = addr.city || addr.town || addr.county || addr.state || '';
+            const dist = map ? map.distance([origin.lat, origin.lng], [lat, lng]) : 0;
+            return { lat, lng, name: (p.display_name || text).split(',')[0], city, dist };
+          }).sort((a, b) => a.dist - b.dist);
+
+          try { localStorage.setItem(DEST_KEY, text); } catch (_) {}
+          showFloatingList(`Hasil "${text}"`, items, text);
+        } catch (_) {}
+      }, 320);
+    }
+
+    function handleDestAction() {
+      const text = (document.getElementById('destInput')?.value || '').trim();
+      if (!text) {
+        if (waypointData && typeof waypointData.lat === 'number') {
+          drawDrivingRouteOSRM(waypointData.lat, waypointData.lng, 'Tikum', 'Pin Room').catch(err => {
             document.getElementById('pttInfo').textContent = err.message;
           });
         } else {
-          document.getElementById('pttInfo').textContent = 'Isi tujuan dulu atau set Tikum di peta.';
+          document.getElementById('pttInfo').textContent = 'Ketik tujuan atau set Tikum dulu di peta.';
         }
         return;
       }
-      try { localStorage.setItem(DEST_KEY, destText); } catch (_) {}
-      searchPlacesInApp(destText, destText, { strictNearby: false }).catch(err => {
-        document.getElementById('pttInfo').textContent = err.message;
-      });
+      triggerAutocomplete();
     }
 
     function loadSavedDestination() {
@@ -869,7 +963,7 @@
       currentRoom = code; currentRoomTitle = title; mySlotKey = claim.slotKey;
       centeredOnce = false; pinMode = false; markerAnimState = {}; headingState = {}; sosSeenMap = {};
       addedCandidateKeys.clear(); processedOfferIds.clear(); processedAnswerIds.clear();
-      dismissSosBanner(); closeDestPicker();
+      dismissSosBanner(); closeFloatingResults();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
@@ -887,6 +981,7 @@
         map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 16);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
         map.on('click', async e => {
+          closeFloatingResults();
           if (!pinMode || !currentRoom) return;
           await db.ref('rooms/' + currentRoom + '/waypoint').set({ lat: e.latlng.lat, lng: e.latlng.lng, setBy: myName, updatedAt: Date.now() });
           pinMode = false; document.getElementById('btnPinMode').classList.remove('active'); document.getElementById('btnPinMode').textContent = 'Set Tikum';
@@ -1111,6 +1206,10 @@
     window.addEventListener('pointercancel', pttPressEnd);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pttPressEnd(); });
 
+    const destInputEl = document.getElementById('destInput');
+    destInputEl.addEventListener('input', triggerAutocomplete);
+    destInputEl.addEventListener('focus', triggerAutocomplete);
+
     function exitRoom() {
       clearActiveSession(); cleanupRtc(true); clearRouteOverlay();
       if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
@@ -1278,7 +1377,7 @@
   </div>
 
   <script>
-    const CURRENT_APP_VERSION = "1.0.7";
+    const CURRENT_APP_VERSION = "1.0.8";
     const FORCE_SHOW_MODAL_FOR_TEST = false;
     const VERSION_URLS = [
       "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
@@ -1297,6 +1396,8 @@
     function isForceUpdateVisible() { const m = document.getElementById("forceUpdateModal"); return !!(m && m.style.display === "flex"); }
     function handleBackNavigation() {
       if (isForceUpdateVisible()) { exitAppForce(); return; }
+      const floatEl = document.getElementById("floatingResults");
+      if (floatEl && !floatEl.classList.contains("hidden")) { closeFloatingResults(); return; }
       const mapEl = document.getElementById("mapScreen");
       if (mapEl && !mapEl.classList.contains("hidden")) { exitRoom(); return; }
       exitAppForce();
