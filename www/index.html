@@ -147,7 +147,35 @@
     @keyframes sosFlash { from { opacity: 1; } to { opacity: 0.65; } }
     .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 11px 14px 15px; }
 
-    /* TUJUAN & NAVIGASI MOBIL */
+    /* PANEL KONFIRMASI TUJUAN */
+    .dest-picker {
+      background: #09090b; border: 1px solid #3f3f46; border-radius: 12px;
+      padding: 8px; margin-bottom: 8px; max-height: 168px; overflow-y: auto;
+    }
+    .dest-picker-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10.5px; color: #facc15; font-weight: 800; margin-bottom: 6px; text-transform: uppercase;
+    }
+    .dest-picker-close {
+      background: transparent; border: 1px solid #52525b; color: #e4e4e7;
+      border-radius: 6px; padding: 2px 7px; font-size: 10px; cursor: pointer;
+    }
+    .dest-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px; border-radius: 9px; background: #141418; border: 1px solid #27272a;
+      margin-bottom: 6px;
+    }
+    .dest-item:last-child { margin-bottom: 0; }
+    .dest-item-info { min-width: 0; }
+    .dest-item-info b { display: block; font-size: 12.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dest-item-info small { display: block; font-size: 10.5px; color: #a1a1aa; margin-top: 2px; }
+    .dest-item-info .city-tag { color: #fde047; font-weight: 700; }
+    .btn-pick-route {
+      flex-shrink: 0; padding: 7px 10px; border-radius: 8px; border: none;
+      background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+
+    /* TUJUAN & RUTE INTERNAL LEAFLET */
     .dest-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
     .dest-input {
       flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
@@ -155,8 +183,13 @@
     }
     .dest-input:focus { border-color: #facc15; }
     .btn-go {
-      padding: 9px 12px; border-radius: 10px; border: 1px solid #3b82f6;
-      background: rgba(37, 99, 235, 0.28); color: #bfdbfe; font-size: 11.5px; font-weight: 900;
+      padding: 9px 11px; border-radius: 10px; border: 1px solid #38bdf8;
+      background: rgba(14, 165, 233, 0.24); color: #bae6fd; font-size: 11.5px; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-clear-route {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid #f97316;
+      background: rgba(249, 115, 22, 0.22); color: #fed7aa; font-size: 11px; font-weight: 900;
       cursor: pointer; white-space: nowrap;
     }
 
@@ -187,12 +220,11 @@
     .st-btn.stop { background: #1e3a8a; border-color: #3b82f6; }
     .members-title { font-size: 11px; color: #a1a1aa; font-weight: 800; text-transform: uppercase; margin-bottom: 7px; display: flex; justify-content: space-between; }
     .member-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .member-chip { min-width: 156px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; }
-    .member-top { cursor: pointer; display: flex; gap: 8px; align-items: center; }
+    .member-chip { min-width: 148px; background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 8px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+    .member-top { display: flex; gap: 8px; align-items: center; }
     .member-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #facc15; background: #18181b; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; }
     .member-chip b { display: block; font-size: 13px; color: #fff; }
     .member-chip small { font-size: 10.5px; color: #a1a1aa; display: block; }
-    .maps-link { display: inline-block; text-align: center; padding: 5px 8px; border-radius: 7px; background: rgba(37,99,235,0.22); border: 1px solid #3b82f6; color: #93c5fd; font-size: 10.5px; font-weight: 800; text-decoration: none; }
     .pin-wrap { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
     .heading-arrow {
       position: absolute; top: -3px; left: 50%; width: 0; height: 0; margin-left: -6px;
@@ -203,6 +235,10 @@
     .pin { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.6); }
     .pin-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #facc15; box-shadow: 0 3px 8px rgba(0,0,0,0.65); background: #18181b; display: block; }
     .wp-pin { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 950; color: #09090b; background: #facc15; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.65); }
+    .popup-route-btn {
+      margin-top: 6px; padding: 5px 8px; border-radius: 6px; border: none;
+      background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -211,7 +247,7 @@
     <div class="intro-box">
       <div class="radar-ring">TT</div>
       <div class="intro-title">Tour<span>Track</span> Live</div>
-      <p class="intro-sub">Radar koordinat konvoi, rute mobil, pin tikum, alert SOS, dan PTT WebRTC.</p>
+      <p class="intro-sub">Radar koordinat konvoi, rute OpenStreetMap internal, pin tikum, alert SOS, dan PTT WebRTC.</p>
       <div class="intro-bar"><i></i></div>
     </div>
   </div>
@@ -223,9 +259,9 @@
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
-        <p>Komando barisan touring privat: radar koordinat, rute mobil Google Maps, pin tikum, alert SOS & PTT WebRTC.</p>
+        <p>Komando barisan touring privat: peta OpenStreetMap internal, rute mobil di app, pin tikum, alert SOS & PTT WebRTC.</p>
         <div class="chips">
-          <span class="chip">Rute Mobil</span>
+          <span class="chip">OSM Internal</span>
           <span class="chip">Tikum Pin</span>
           <span class="chip">SOS Beep</span>
           <span class="chip">PTT WebRTC</span>
@@ -339,9 +375,18 @@
     <div id="map"></div>
 
     <div class="bottom-panel">
+      <div class="dest-picker hidden" id="destPicker">
+        <div class="dest-picker-head">
+          <span id="destPickerTitle">Pilih Tujuan</span>
+          <button type="button" class="dest-picker-close" onclick="closeDestPicker()">Tutup</button>
+        </div>
+        <div id="destPickerList"></div>
+      </div>
+
       <div class="dest-row">
-        <input type="text" class="dest-input" id="destInput" placeholder="Tujuan (kosongkan = ke Tikum)..." />
-        <button type="button" class="btn-go" onclick="openDestinationMaps()">Rute Mobil</button>
+        <input type="text" class="dest-input" id="destInput" placeholder="Tujuan (kosong = ke Tikum)..." />
+        <button type="button" class="btn-go" onclick="routeToDestinationInApp()">Cari Tujuan</button>
+        <button type="button" class="btn-clear-route hidden" id="btnClearRoute" onclick="clearRouteOverlay()">Hapus</button>
       </div>
 
       <div class="nearby-scroll" id="nearbyScroll"></div>
@@ -392,10 +437,10 @@
 
     // Tambah tombol tempat terdekat cukup dari array ini
     const NEARBY_PLACES = [
-      { label: 'Mushola', query: 'mushola masjid terdekat' },
-      { label: 'Bengkel', query: 'bengkel mobil terdekat' },
-      { label: 'Tempat Makan', query: 'rumah makan restoran terdekat' },
-      { label: 'SPBU', query: 'SPBU Pertamina terdekat' }
+      { label: 'Mushola', query: 'mushola masjid' },
+      { label: 'Bengkel', query: 'bengkel mobil' },
+      { label: 'Tempat Makan', query: 'rumah makan restoran' },
+      { label: 'SPBU', query: 'SPBU Pertamina' }
     ];
 
     const AVATAR_KEY = 'tourtrack_avatar_v1';
@@ -424,61 +469,9 @@
     }
     function clearActiveSession() { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} }
 
-    function renderNearbyButtons() {
-      const wrap = document.getElementById('nearbyScroll');
-      if (!wrap) return;
-      wrap.innerHTML = NEARBY_PLACES.map(p =>
-        `<button type="button" class="near-btn" onclick="openNearbyMaps('${encodeURIComponent(p.query)}')">${p.label}</button>`
-      ).join('');
-    }
-
-    function getOriginCoords() {
-      const me = membersData[mySlotKey];
-      if (me && typeof me.lat === 'number' && typeof me.lng === 'number') return `${me.lat},${me.lng}`;
-      if (map) {
-        const c = map.getCenter();
-        return `${c.lat},${c.lng}`;
-      }
-      return '-6.306,107.302';
-    }
-
-    function openNearbyMaps(encodedQuery) {
-      const query = decodeURIComponent(encodedQuery || '');
-      const origin = getOriginCoords();
-      const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(query)}&travelmode=driving`;
-      window.open(url, '_blank', 'noopener');
-    }
-
-    function openDestinationMaps() {
-      const inp = document.getElementById('destInput');
-      const destText = (inp ? inp.value : '').trim();
-      const origin = getOriginCoords();
-      let destination = '';
-
-      if (destText) {
-        try { localStorage.setItem(DEST_KEY, destText); } catch (_) {}
-        destination = destText;
-      } else if (waypointData && typeof waypointData.lat === 'number' && typeof waypointData.lng === 'number') {
-        destination = `${waypointData.lat},${waypointData.lng}`;
-      } else {
-        document.getElementById('pttInfo').textContent = 'Isi tujuan dulu atau set Tikum di peta.';
-        return;
-      }
-
-      const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
-      window.open(url, '_blank', 'noopener');
-    }
-
-    function loadSavedDestination() {
-      try {
-        const d = localStorage.getItem(DEST_KEY) || '';
-        const inp = document.getElementById('destInput');
-        if (inp && d) inp.value = d;
-      } catch (_) {}
-    }
-
     let myRole = 'RC', myAvatar = '', mode = 'create', map, markers = {}, membersData = {};
     let waypointData = null, wpMarker = null, wpLine = null, pinMode = false;
+    let routeLayer = null, searchMarkersLayer = null, candidatePlaces = [];
     let markerAnimFrame = null, markerAnimState = {}, headingState = {}, lastFollowAt = 0;
     let roomMaxDistance = 500, currentRoom = null, currentRoomTitle = '';
     let deviceId = getDeviceId(), mySlotKey = getSlotKey('RC');
@@ -490,6 +483,192 @@
     let speakerMuted = false, pttHolding = false;
     let addedCandidateKeys = new Set(), processedOfferIds = new Set(), processedAnswerIds = new Set();
 
+    function formatDuration(seconds) {
+      const totalMin = Math.max(1, Math.round((seconds || 0) / 60));
+      const jam = Math.floor(totalMin / 60);
+      const mnt = totalMin % 60;
+      if (jam > 0) return mnt > 0 ? `${jam} jam ${mnt} mnt` : `${jam} jam`;
+      return `${mnt} mnt`;
+    }
+
+    function formatDistanceMeters(meters) {
+      if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+      return `${Math.round(meters)} m`;
+    }
+
+    function extractCityName(place) {
+      const addr = place.address || {};
+      const city = addr.city || addr.town || addr.municipality || addr.county || addr.regency || '';
+      const prov = addr.state || '';
+      if (city && prov && city !== prov) return `${city}, ${prov}`;
+      if (city || prov) return city || prov;
+      const parts = (place.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
+      return parts.slice(1, 3).join(', ') || 'Lokasi tidak diketahui';
+    }
+
+    function closeDestPicker() {
+      const picker = document.getElementById('destPicker');
+      if (picker) picker.classList.add('hidden');
+    }
+
+    function renderNearbyButtons() {
+      const wrap = document.getElementById('nearbyScroll');
+      if (!wrap) return;
+      wrap.innerHTML = NEARBY_PLACES.map(p =>
+        `<button type="button" class="near-btn" onclick="searchNearbyInApp('${encodeURIComponent(p.query)}','${encodeURIComponent(p.label)}')">${p.label}</button>`
+      ).join('');
+    }
+
+    function ensureRouteLayers() {
+      if (!map) return;
+      if (!searchMarkersLayer) searchMarkersLayer = L.layerGroup().addTo(map);
+    }
+
+    function clearRouteOverlay() {
+      if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; }
+      if (searchMarkersLayer) searchMarkersLayer.clearLayers();
+      closeDestPicker();
+      const btn = document.getElementById('btnClearRoute');
+      if (btn) btn.classList.add('hidden');
+      document.getElementById('pttInfo').textContent = 'Rute dibersihkan.';
+    }
+
+    function getOriginLatLng() {
+      const me = membersData[mySlotKey];
+      if (me && typeof me.lat === 'number' && typeof me.lng === 'number') return { lat: me.lat, lng: me.lng };
+      if (map) { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; }
+      return { lat: -6.306, lng: 107.302 };
+    }
+
+    async function drawDrivingRouteInApp(destLat, destLng, label = 'Tujuan', cityText = '') {
+      ensureRouteLayers();
+      const origin = getOriginLatLng();
+      const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Gagal mengambil rute mobil OSM.');
+      const data = await res.json();
+      const route = data.routes && data.routes[0];
+      if (!route) throw new Error('Rute tidak ditemukan.');
+
+      if (routeLayer) map.removeLayer(routeLayer);
+      routeLayer = L.geoJSON(route.geometry, {
+        style: { color: '#38bdf8', weight: 5, opacity: 0.92 }
+      }).addTo(map);
+
+      const jarak = formatDistanceMeters(route.distance);
+      const estimasi = formatDuration(route.duration);
+      const kotaSuffix = cityText ? ` (${cityText})` : '';
+      document.getElementById('pttInfo').textContent = `Rute ke ${label}${kotaSuffix}: ${jarak} • Est. ${estimasi}`;
+      document.getElementById('btnClearRoute').classList.remove('hidden');
+      closeDestPicker();
+      map.fitBounds(routeLayer.getBounds(), { padding: [55, 55] });
+    }
+
+    async function searchPlacesInApp(query, label, options = {}) {
+      ensureRouteLayers();
+      const origin = getOriginLatLng();
+      const boundedParam = options.strictNearby
+        ? '&bounded=1&viewbox=' + encodeURIComponent(`${origin.lng - 0.12},${origin.lat + 0.12},${origin.lng + 0.12},${origin.lat - 0.12}`)
+        : '';
+      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5${boundedParam}&q=${encodeURIComponent(query)}`;
+
+      document.getElementById('pttInfo').textContent = `Mencari ${label}...`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'id' } });
+      const rawPlaces = res.ok ? await res.json() : [];
+
+      searchMarkersLayer.clearLayers();
+      if (!rawPlaces.length) {
+        document.getElementById('pttInfo').textContent = `${label} tidak ditemukan.`;
+        return;
+      }
+
+      candidatePlaces = rawPlaces.map((p, idx) => {
+        const lat = Number(p.lat), lng = Number(p.lon);
+        const name = (p.name || (p.display_name || label).split(',')[0] || label).trim();
+        const city = extractCityName(p);
+        const straightDist = map ? map.distance([origin.lat, origin.lng], [lat, lng]) : 0;
+        return { idx, lat, lng, name, city, straightDist };
+      }).sort((a, b) => a.straightDist - b.straightDist);
+
+      const bounds = [[origin.lat, origin.lng]];
+      candidatePlaces.forEach((c, i) => {
+        bounds.push([c.lat, c.lng]);
+        const safeName = c.name.replace(/'/g, '');
+        const safeCity = c.city.replace(/'/g, '');
+        const marker = L.circleMarker([c.lat, c.lng], {
+          radius: 9, color: '#09090b', weight: 2, fillColor: '#facc15', fillOpacity: 1
+        })
+          .bindPopup(
+            `<b>${i + 1}. ${safeName}</b><br><small>${safeCity} • ±${formatDistanceMeters(c.straightDist)}</small><br>` +
+            `<button class="popup-route-btn" onclick="window.__pickRoute(${c.lat},${c.lng},'${safeName}','${safeCity}')">Buat Rute Ini</button>`
+          )
+          .addTo(searchMarkersLayer);
+        if (i === 0) marker.openPopup();
+      });
+
+      const picker = document.getElementById('destPicker');
+      const listEl = document.getElementById('destPickerList');
+      document.getElementById('destPickerTitle').textContent = `Hasil "${label}" — pastikan kota & jarak`;
+      listEl.innerHTML = candidatePlaces.map((c, i) => {
+        const safeName = c.name.replace(/'/g, '');
+        const safeCity = c.city.replace(/'/g, '');
+        return `
+          <div class="dest-item">
+            <div class="dest-item-info">
+              <b>${i + 1}. ${c.name}</b>
+              <small><span class="city-tag">${c.city}</span> • ±${formatDistanceMeters(c.straightDist)}</small>
+            </div>
+            <button type="button" class="btn-pick-route" onclick="window.__pickRoute(${c.lat},${c.lng},'${safeName}','${safeCity}')">Buat Rute</button>
+          </div>
+        `;
+      }).join('');
+
+      picker.classList.remove('hidden');
+      document.getElementById('btnClearRoute').classList.remove('hidden');
+      document.getElementById('pttInfo').textContent = `Pilih salah satu ${label} di atas untuk membuat rute.`;
+      map.fitBounds(bounds, { padding: [55, 55] });
+    }
+
+    window.__pickRoute = (lat, lng, name, city = '') => {
+      drawDrivingRouteInApp(lat, lng, name, city).catch(err => {
+        document.getElementById('pttInfo').textContent = err.message;
+      });
+    };
+
+    function searchNearbyInApp(encQuery, encLabel) {
+      const q = decodeURIComponent(encQuery || '');
+      const lbl = decodeURIComponent(encLabel || q);
+      searchPlacesInApp(q, lbl, { strictNearby: true }).catch(err => {
+        document.getElementById('pttInfo').textContent = err.message;
+      });
+    }
+
+    function routeToDestinationInApp() {
+      const destText = (document.getElementById('destInput')?.value || '').trim();
+      if (!destText) {
+        if (waypointData && typeof waypointData.lat === 'number' && typeof waypointData.lng === 'number') {
+          drawDrivingRouteInApp(waypointData.lat, waypointData.lng, 'Tikum', 'Pin Room').catch(err => {
+            document.getElementById('pttInfo').textContent = err.message;
+          });
+        } else {
+          document.getElementById('pttInfo').textContent = 'Isi tujuan dulu atau set Tikum di peta.';
+        }
+        return;
+      }
+      try { localStorage.setItem(DEST_KEY, destText); } catch (_) {}
+      searchPlacesInApp(destText, destText, { strictNearby: false }).catch(err => {
+        document.getElementById('pttInfo').textContent = err.message;
+      });
+    }
+
+    function loadSavedDestination() {
+      try {
+        const d = localStorage.getItem(DEST_KEY) || '';
+        const inp = document.getElementById('destInput');
+        if (inp && d) inp.value = d;
+      } catch (_) {}
+    }
+
     let introTimer = null;
     function dismissIntroSplash() {
       if (introTimer) { clearTimeout(introTimer); introTimer = null; }
@@ -500,21 +679,15 @@
       }
     }
 
-    function loadAvatar() {
-      try { myAvatar = localStorage.getItem(AVATAR_KEY) || ''; } catch (_) {}
-      renderRoleAvatar();
-    }
-
+    function loadAvatar() { try { myAvatar = localStorage.getItem(AVATAR_KEY) || ''; } catch (_) {} renderRoleAvatar(); }
     function compressImageToDataUrl(file, size = 128, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = size; canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            const minSide = Math.min(img.width, img.height);
+            const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext('2d'), minSide = Math.min(img.width, img.height);
             ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
@@ -525,26 +698,20 @@
     }
 
     async function handleAvatarPick(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+      const file = e.target.files && e.target.files[0]; if (!file) return;
       try {
-        myAvatar = await compressImageToDataUrl(file);
-        localStorage.setItem(AVATAR_KEY, myAvatar);
-        renderRoleAvatar();
+        myAvatar = await compressImageToDataUrl(file); localStorage.setItem(AVATAR_KEY, myAvatar); renderRoleAvatar();
         if (currentRoom && activeMemberRef) activeMemberRef.update({ photo: myAvatar, lastSeen: Date.now() });
       } catch (_) { setMsg('Gagal memproses foto profil.'); }
     }
 
     function clearAvatar() {
-      myAvatar = ''; localStorage.removeItem(AVATAR_KEY);
-      document.getElementById('avatarInput').value = '';
-      renderRoleAvatar();
+      myAvatar = ''; localStorage.removeItem(AVATAR_KEY); document.getElementById('avatarInput').value = ''; renderRoleAvatar();
       if (currentRoom && activeMemberRef) activeMemberRef.update({ photo: null, lastSeen: Date.now() });
     }
 
     function renderRoleAvatar() {
-      const el = document.getElementById('roleAvatar');
-      if (!el) return;
+      const el = document.getElementById('roleAvatar'); if (!el) return;
       if (myAvatar) el.innerHTML = `<img src="${myAvatar}" alt="Foto Profil" />`;
       else el.textContent = myRole === 'Sweeper' ? 'SW' : myRole === 'Rider' ? 'RD' : 'RC';
     }
@@ -552,8 +719,7 @@
     async function loadBattery() {
       try {
         if (navigator.getBattery) {
-          const bat = await navigator.getBattery();
-          myBattery = Math.round(bat.level * 100);
+          const bat = await navigator.getBattery(); myBattery = Math.round(bat.level * 100);
           bat.addEventListener('levelchange', () => { myBattery = Math.round(bat.level * 100); });
         }
       } catch (_) {}
@@ -570,16 +736,12 @@
       unlockAudio();
       if (!speakerMuted && audioCtx) {
         try {
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+          const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
           osc.type = kind === 'sos' ? 'sawtooth' : 'triangle';
           osc.frequency.setValueAtTime(kind === 'sos' ? 920 : 660, now);
           osc.frequency.setValueAtTime(kind === 'sos' ? 1180 : 520, now + 0.16);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(now); osc.stop(now + 0.52);
+          gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.52);
         } catch (_) {}
       }
       try { if (navigator.vibrate) navigator.vibrate(kind === 'sos' ? [300, 120, 300, 120, 450] : [180, 100, 180]); } catch (_) {}
@@ -594,35 +756,19 @@
 
     function loadRecent() {
       try {
-        const raw = localStorage.getItem('tourtrack_recent');
-        if (!raw) return;
-        const d = JSON.parse(raw);
-        if (d.name) document.getElementById('userName').value = d.name;
-        if (d.code) {
-          document.getElementById('recentText').textContent = `${d.code} - ${d.title || 'Room'}`;
-          document.getElementById('recentBox').classList.remove('hidden');
-        }
+        const raw = localStorage.getItem('tourtrack_recent'); if (!raw) return;
+        const d = JSON.parse(raw); if (d.name) document.getElementById('userName').value = d.name;
+        if (d.code) { document.getElementById('recentText').textContent = `${d.code} - ${d.title || 'Room'}`; document.getElementById('recentBox').classList.remove('hidden'); }
       } catch (_) {}
     }
 
-    function saveRecent(code, title) {
-      try { localStorage.setItem('tourtrack_recent', JSON.stringify({ code, title, name: myName })); } catch (_) {}
-    }
-
+    function saveRecent(code, title) { try { localStorage.setItem('tourtrack_recent', JSON.stringify({ code, title, name: myName })); } catch (_) {} }
     function fillRecent() {
-      try {
-        const d = JSON.parse(localStorage.getItem('tourtrack_recent') || '{}');
-        if (!d.code) return;
-        switchTab('join'); document.getElementById('joinCode').value = d.code;
-      } catch (_) {}
+      try { const d = JSON.parse(localStorage.getItem('tourtrack_recent') || '{}'); if (!d.code) return; switchTab('join'); document.getElementById('joinCode').value = d.code; } catch (_) {}
     }
 
     function randomCode() { document.getElementById('createCode').value = 'TRG-' + Math.floor(100 + Math.random() * 900); }
-    function togglePass(id, btn) {
-      const inp = document.getElementById(id);
-      const isPw = inp.type === 'password';
-      inp.type = isPw ? 'text' : 'password'; btn.textContent = isPw ? 'Sembunyi' : 'Lihat';
-    }
+    function togglePass(id, btn) { const inp = document.getElementById(id), isPw = inp.type === 'password'; inp.type = isPw ? 'text' : 'password'; btn.textContent = isPw ? 'Sembunyi' : 'Lihat'; }
 
     function applyRoleUi(role) {
       myRole = role; mySlotKey = getSlotKey(role);
@@ -635,8 +781,7 @@
       }[role] || { title: 'Road Captain (RC)', desc: 'Acuan jarak utama, pemimpin barisan & set tikum', bg: '#f59e0b' };
       document.getElementById('roleTitle').textContent = meta.title;
       document.getElementById('roleDesc').textContent = meta.desc;
-      document.getElementById('roleAvatar').style.background = meta.bg;
-      renderRoleAvatar();
+      document.getElementById('roleAvatar').style.background = meta.bg; renderRoleAvatar();
     }
 
     function setRole(role, el) {
@@ -653,39 +798,28 @@
     }
 
     async function hashPass(text) {
-      const buf = new TextEncoder().encode(text);
-      const digest = await crypto.subtle.digest('SHA-256', buf);
+      const buf = new TextEncoder().encode(text), digest = await crypto.subtle.digest('SHA-256', buf);
       return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
-
     function setMsg(text) { document.getElementById('lobbyMsg').textContent = text; }
 
     async function claimRoleSlot(code, role) {
-      const slotKey = getSlotKey(role);
-      const membersSnap = await db.ref('rooms/' + code + '/members').once('value');
-      const currentMembers = membersSnap.val() || {};
-      const now = Date.now();
-
-      const cleanupPromises = [];
+      const slotKey = getSlotKey(role), membersSnap = await db.ref('rooms/' + code + '/members').once('value');
+      const currentMembers = membersSnap.val() || {}, now = Date.now(), cleanup = [];
       Object.entries(currentMembers).forEach(([key, val]) => {
-        if (val && val.deviceId === deviceId && key !== slotKey) {
-          cleanupPromises.push(db.ref('rooms/' + code + '/members/' + key).remove());
-        }
+        if (val && val.deviceId === deviceId && key !== slotKey) cleanup.push(db.ref('rooms/' + code + '/members/' + key).remove());
       });
-      if (cleanupPromises.length) await Promise.all(cleanupPromises);
-
-      const existingSlot = currentMembers[slotKey];
-      if (existingSlot && existingSlot.deviceId && existingSlot.deviceId !== deviceId && now - (existingSlot.lastSeen || 0) < ROLE_LOCK_MS) {
-        return { ok: false, reason: `Peran ${role} sedang dipakai HP lain (${existingSlot.name || 'Aktif'}).` };
+      if (cleanup.length) await Promise.all(cleanup);
+      const ex = currentMembers[slotKey];
+      if (ex && ex.deviceId && ex.deviceId !== deviceId && now - (ex.lastSeen || 0) < ROLE_LOCK_MS) {
+        return { ok: false, reason: `Peran ${role} sedang dipakai HP lain (${ex.name || 'Aktif'}).` };
       }
       return { ok: true, slotKey };
     }
 
     async function enterRoom() {
-      unlockAudio();
-      myName = document.getElementById('userName').value.trim() || 'Riderku';
-      const btn = document.getElementById('btnEnter');
-      btn.disabled = true; setMsg('Menghubungkan ke Firebase...');
+      unlockAudio(); myName = document.getElementById('userName').value.trim() || 'Riderku';
+      const btn = document.getElementById('btnEnter'); btn.disabled = true; setMsg('Menghubungkan ke Firebase...');
       try {
         if (mode === 'create') {
           const title = (document.getElementById('roomName').value || 'Touring Room').trim();
@@ -701,23 +835,20 @@
           const code = (document.getElementById('joinCode').value || '').trim().toUpperCase();
           const pass = document.getElementById('joinPass').value;
           if (!code || !pass) { setMsg('Masukkan Kode Room dan Password.'); btn.disabled = false; return; }
-          const ref = db.ref('rooms/' + code);
-          const snap = await ref.once('value');
+          const ref = db.ref('rooms/' + code), snap = await ref.once('value');
           if (!snap.exists()) { setMsg('Room tidak ditemukan.'); btn.disabled = false; return; }
           const roomData = snap.val();
           if (roomData.passwordHash !== await hashPass(pass)) { setMsg('Password room salah.'); btn.disabled = false; return; }
           roomMaxDistance = Number(roomData.maxDistance || 500);
           document.getElementById('statDist').textContent = roomMaxDistance + ' m';
-          const title = roomData.name || 'Room Touring';
-          saveRecent(code, title); await openMapScreen(code, title);
+          const title = roomData.name || 'Room Touring'; saveRecent(code, title); await openMapScreen(code, title);
         }
       } catch (err) { setMsg('Gagal terhubung: ' + err.message); }
       btn.disabled = false;
     }
 
     function togglePinMode() {
-      pinMode = !pinMode;
-      const btn = document.getElementById('btnPinMode');
+      pinMode = !pinMode; const btn = document.getElementById('btnPinMode');
       btn.classList.toggle('active', pinMode); btn.textContent = pinMode ? 'Tap Peta...' : 'Set Tikum';
     }
 
@@ -727,8 +858,7 @@
         await db.ref('rooms/' + currentRoom + '/waypoint').remove();
         waypointData = null; pinMode = false;
         document.getElementById('btnPinMode').classList.remove('active');
-        document.getElementById('btnPinMode').textContent = 'Set Tikum';
-        renderWaypoint();
+        document.getElementById('btnPinMode').textContent = 'Set Tikum'; renderWaypoint();
       } catch (_) {}
     }
 
@@ -739,10 +869,11 @@
       currentRoom = code; currentRoomTitle = title; mySlotKey = claim.slotKey;
       centeredOnce = false; pinMode = false; markerAnimState = {}; headingState = {}; sosSeenMap = {};
       addedCandidateKeys.clear(); processedOfferIds.clear(); processedAnswerIds.clear();
-      dismissSosBanner();
+      dismissSosBanner(); closeDestPicker();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
+      document.getElementById('btnClearRoute').classList.add('hidden');
       document.getElementById('myStatusText').textContent = 'Status: ' + myStatus;
       setMsg(''); saveActiveSession(code, title);
       renderNearbyButtons(); loadSavedDestination();
@@ -758,11 +889,10 @@
         map.on('click', async e => {
           if (!pinMode || !currentRoom) return;
           await db.ref('rooms/' + currentRoom + '/waypoint').set({ lat: e.latlng.lat, lng: e.latlng.lng, setBy: myName, updatedAt: Date.now() });
-          pinMode = false;
-          document.getElementById('btnPinMode').classList.remove('active');
-          document.getElementById('btnPinMode').textContent = 'Set Tikum';
+          pinMode = false; document.getElementById('btnPinMode').classList.remove('active'); document.getElementById('btnPinMode').textContent = 'Set Tikum';
         });
       }
+      ensureRouteLayers();
       setTimeout(() => map.invalidateSize(), 150);
 
       if (metaRef) metaRef.off();
@@ -805,9 +935,7 @@
             mySpeedKmh = typeof speed === 'number' && !Number.isNaN(speed) ? Math.max(0, Math.round(speed * 3.6)) : 0;
             myHeading = typeof heading === 'number' && !Number.isNaN(heading) ? Math.round(heading) : null;
             document.getElementById('speedBadge').textContent = `${mySpeedKmh} km/j`;
-            if (activeMemberRef) {
-              activeMemberRef.update({ lat: latitude, lng: longitude, speedKmh: mySpeedKmh, heading: myHeading, battery: myBattery, lastSeen: Date.now() });
-            }
+            if (activeMemberRef) activeMemberRef.update({ lat: latitude, lng: longitude, speedKmh: mySpeedKmh, heading: myHeading, battery: myBattery, lastSeen: Date.now() });
             if (!centeredOnce) { map.setView([latitude, longitude], 16); centeredOnce = true; }
           },
           () => {},
@@ -827,7 +955,7 @@
       const me = membersData[mySlotKey];
       if (me && typeof me.lat === 'number' && map) {
         const dist = Math.round(map.distance([me.lat, me.lng], [waypointData.lat, waypointData.lng]));
-        wpBadge.textContent = `Tikum: ${dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${dist} m`}`;
+        wpBadge.textContent = `Tikum: ${formatDistanceMeters(dist)}`;
         wpLine = L.polyline([[me.lat, me.lng], [waypointData.lat, waypointData.lng]], { color: '#facc15', weight: 3, dashArray: '6, 8' }).addTo(map);
       } else { wpBadge.textContent = 'Tikum: Aktif'; }
     }
@@ -841,9 +969,8 @@
         else if (!isSos) { sosSeenMap[id] = false; }
       });
       if (triggeredBy) {
-        const banner = document.getElementById('sosBanner');
         document.getElementById('sosBannerText').textContent = `SOS! ${triggeredBy} butuh bantuan`;
-        banner.classList.remove('hidden');
+        document.getElementById('sosBanner').classList.remove('hidden');
         document.getElementById('pttInfo').textContent = `ALERT SOS dari ${triggeredBy}!`;
         if (now - lastSosAlertAt > 4000) { lastSosAlertAt = now; playAlertBeep('sos'); }
       }
@@ -864,8 +991,7 @@
       localMicStream.getAudioTracks().forEach(t => { t.enabled = false; });
       Object.values(rtcPeers).forEach(pc => {
         if (!pc.getSenders().some(s => s.track && s.track.kind === 'audio')) {
-          localMicStream.getTracks().forEach(track => pc.addTrack(track, localMicStream));
-          tuneOpusBitrate(pc, 18);
+          localMicStream.getTracks().forEach(track => pc.addTrack(track, localMicStream)); tuneOpusBitrate(pc, 18);
         }
       });
       return localMicStream;
@@ -874,8 +1000,7 @@
     function setPttMicLive(live) { if (localMicStream) localMicStream.getAudioTracks().forEach(t => { t.enabled = live; }); }
     function updatePeerCounter() {
       const states = Object.values(rtcPeers).map(pc => pc.connectionState);
-      const connected = states.filter(s => s === 'connected').length;
-      const connecting = states.filter(s => s === 'connecting' || s === 'new').length;
+      const connected = states.filter(s => s === 'connected').length, connecting = states.filter(s => s === 'connecting' || s === 'new').length;
       document.getElementById('pttPeerCount').textContent = connecting > 0 && connected === 0 ? `Peer: ${connected} (Menghubungkan...)` : `Peer: ${connected}`;
     }
 
@@ -893,8 +1018,7 @@
       pc.onconnectionstatechange = () => { updatePeerCounter(); if (['failed', 'closed'].includes(pc.connectionState)) closePeer(peerKey); };
       updatePeerCounter();
       if (isInitiator) {
-        const offer = await pc.createOffer({ offerToReceiveAudio: true });
-        await pc.setLocalDescription(offer);
+        const offer = await pc.createOffer({ offerToReceiveAudio: true }); await pc.setLocalDescription(offer);
         await db.ref(`rooms/${currentRoom}/rtc/peers/${mySlotKey}/offer/${peerKey}`).set({ sdp: offer.sdp, type: offer.type, from: mySlotKey, ts: Date.now() });
       }
       return pc;
@@ -919,17 +1043,14 @@
       if (incomingOffer && mySlotKey > peerKey) {
         const sig = `${peerKey}:${incomingOffer.ts || incomingOffer.sdp.slice(0, 32)}`;
         if (!processedOfferIds.has(sig)) {
-          processedOfferIds.add(sig);
-          if (rtcPeers[peerKey]) closePeer(peerKey);
+          processedOfferIds.add(sig); if (rtcPeers[peerKey]) closePeer(peerKey);
           const pc = await createPeerConnection(peerKey, false);
           await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
+          const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
           await db.ref(`rooms/${currentRoom}/rtc/peers/${mySlotKey}/answer/${peerKey}`).set({ sdp: answer.sdp, type: answer.type, from: mySlotKey, ts: Date.now() });
         }
       }
-      const incomingAnswer = data.answer && data.answer[mySlotKey];
-      const pc = rtcPeers[peerKey];
+      const incomingAnswer = data.answer && data.answer[mySlotKey], pc = rtcPeers[peerKey];
       if (incomingAnswer && pc && pc.signalingState === 'have-local-offer') {
         const sig = `${peerKey}:${incomingAnswer.ts || incomingAnswer.sdp.slice(0, 32)}`;
         if (!processedAnswerIds.has(sig)) { processedAnswerIds.add(sig); await pc.setRemoteDescription(new RTCSessionDescription(incomingAnswer)); }
@@ -937,8 +1058,7 @@
       const cands = data.candidates && data.candidates[mySlotKey];
       if (cands && pc && pc.remoteDescription) {
         for (const [k, c] of Object.entries(cands)) {
-          const uk = `${peerKey}:${k}`;
-          if (addedCandidateKeys.has(uk)) continue;
+          const uk = `${peerKey}:${k}`; if (addedCandidateKeys.has(uk)) continue;
           addedCandidateKeys.add(uk); pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
         }
       }
@@ -955,36 +1075,27 @@
     }
 
     async function pttPressStart(e) {
-      if (e) e.preventDefault();
-      unlockAudio();
-      if (pttHolding || !currentRoom) return;
-      pttHolding = true;
-      const btn = document.getElementById('pttBtn');
-      btn.classList.add('recording'); btn.textContent = 'Lepas untuk Matikan Mic...';
+      if (e) e.preventDefault(); unlockAudio(); if (pttHolding || !currentRoom) return; pttHolding = true;
+      const btn = document.getElementById('pttBtn'); btn.classList.add('recording'); btn.textContent = 'Lepas untuk Matikan Mic...';
       document.getElementById('pttInfo').textContent = 'PTT ON — berbicara live (unlimited)';
       try { await ensurePttMic(); await syncRtcMesh(membersData); setPttMicLive(true); }
       catch (err) { pttHolding = false; btn.classList.remove('recording'); btn.textContent = 'Tahan untuk Bicara (PTT)'; document.getElementById('pttInfo').textContent = 'Izin mic gagal: ' + err.message; }
     }
 
     function pttPressEnd() {
-      if (!pttHolding) return;
-      pttHolding = false; setPttMicLive(false);
-      const btn = document.getElementById('pttBtn');
-      btn.classList.remove('recording'); btn.textContent = 'Tahan untuk Bicara (PTT)';
+      if (!pttHolding) return; pttHolding = false; setPttMicLive(false);
+      const btn = document.getElementById('pttBtn'); btn.classList.remove('recording'); btn.textContent = 'Tahan untuk Bicara (PTT)';
       document.getElementById('pttInfo').textContent = 'PTT WebRTC siap (unlimited, tekan & tahan)';
     }
 
     function toggleAudioOut() {
-      speakerMuted = !speakerMuted;
-      if (!speakerMuted) unlockAudio();
+      speakerMuted = !speakerMuted; if (!speakerMuted) unlockAudio();
       Object.values(remoteAudios).forEach(a => { a.muted = speakerMuted; });
-      const btn = document.getElementById('muteBtn');
-      btn.textContent = speakerMuted ? 'Speaker OFF' : 'Speaker ON'; btn.classList.toggle('muted', speakerMuted);
+      const btn = document.getElementById('muteBtn'); btn.textContent = speakerMuted ? 'Speaker OFF' : 'Speaker ON'; btn.classList.toggle('muted', speakerMuted);
     }
 
     function cleanupRtc(removeSignal = false) {
-      pttPressEnd();
-      if (rtcPeersRef) { rtcPeersRef.off(); rtcPeersRef = null; }
+      pttPressEnd(); if (rtcPeersRef) { rtcPeersRef.off(); rtcPeersRef = null; }
       Object.keys(rtcPeers).forEach(closePeer);
       if (localMicStream) { localMicStream.getTracks().forEach(t => t.stop()); localMicStream = null; }
       if (removeSignal && currentRoom) {
@@ -1001,7 +1112,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) pttPressEnd(); });
 
     function exitRoom() {
-      clearActiveSession(); cleanupRtc(true);
+      clearActiveSession(); cleanupRtc(true); clearRouteOverlay();
       if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
       if (roomRef) { roomRef.off(); roomRef = null; }
       if (metaRef) { metaRef.off(); metaRef = null; }
@@ -1050,12 +1161,11 @@
     function animateMarkers(now) {
       let hasActive = false;
       Object.entries(markerAnimState).forEach(([id, st]) => {
-        const marker = markers[id];
-        if (!marker) { delete markerAnimState[id]; return; }
+        const marker = markers[id]; if (!marker) { delete markerAnimState[id]; return; }
         const t = Math.min(1, (now - st.startAt) / st.duration), eased = 1 - Math.pow(1 - t, 3);
         const lat = st.fromLat + (st.toLat - st.fromLat) * eased, lng = st.fromLng + (st.toLng - st.fromLng) * eased;
         marker.setLatLng([lat, lng]);
-        if (id === mySlotKey && map && now - lastFollowAt > 120) { lastFollowAt = now; map.panTo([lat, lng], { animate: false }); }
+        if (id === mySlotKey && map && !routeLayer && now - lastFollowAt > 120) { lastFollowAt = now; map.panTo([lat, lng], { animate: false }); }
         if (t < 1) hasActive = true; else delete markerAnimState[id];
       });
       markerAnimFrame = hasActive ? requestAnimationFrame(animateMarkers) : null;
@@ -1078,7 +1188,7 @@
         const popup = `<b>${m.name}</b> (${m.role})${spd}<br>${m.status || 'Normal'}`;
         if (!markers[id]) {
           markers[id] = L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(popup);
-          if (id === mySlotKey) map.setView([m.lat, m.lng], Math.max(map.getZoom(), 16), { animate: true });
+          if (id === mySlotKey && !routeLayer) map.setView([m.lat, m.lng], Math.max(map.getZoom(), 16), { animate: true });
           return;
         }
         const currentLatLng = markers[id].getLatLng();
@@ -1087,7 +1197,7 @@
         if (movedMeters > 1.5) {
           markerAnimState[id] = { fromLat: currentLatLng.lat, fromLng: currentLatLng.lng, toLat: m.lat, toLng: m.lng, startAt: now, duration: movedMeters > 120 ? 350 : 650 };
           if (!markerAnimFrame) markerAnimFrame = requestAnimationFrame(animateMarkers);
-        } else if (id === mySlotKey && now - lastFollowAt > 300) { lastFollowAt = now; map.panTo([m.lat, m.lng], { animate: false }); }
+        } else if (id === mySlotKey && !routeLayer && now - lastFollowAt > 300) { lastFollowAt = now; map.panTo([m.lat, m.lng], { animate: false }); }
       });
     }
 
@@ -1102,21 +1212,18 @@
     }
 
     function setMyStatus(st) {
-      unlockAudio(); myStatus = st;
-      document.getElementById('myStatusText').textContent = 'Status: ' + st;
+      unlockAudio(); myStatus = st; document.getElementById('myStatusText').textContent = 'Status: ' + st;
       if (st === 'Normal') dismissSosBanner();
       if (currentRoom && activeMemberRef) { saveActiveSession(currentRoom, currentRoomTitle); activeMemberRef.update({ status: st, lastSeen: Date.now() }); }
     }
 
     function focusMember(id) {
-      const m = membersData[id];
-      if (!m || !map) return;
+      const m = membersData[id]; if (!m || !map) return;
       map.flyTo([m.lat, m.lng], 16); if (markers[id]) markers[id].openPopup();
     }
 
     function renderMembers() {
       const el = document.getElementById('memberList');
-      const origin = getOriginCoords();
       el.innerHTML = Object.entries(membersData).map(([id, m]) => {
         const ago = Math.max(0, Math.round((Date.now() - (m.lastSeen || Date.now())) / 1000));
         const tag = id === mySlotKey ? ' (Kamu)' : '';
@@ -1124,9 +1231,7 @@
         const bat = typeof m.battery === 'number' ? ` • ${m.battery}%` : '';
         const st = roleStyle(m.role);
         const avatarHtml = m.photo ? `<img class="member-avatar" src="${m.photo}" alt="${m.name || 'Rider'}" />` : `<div class="member-avatar" style="background:${st.color}">${st.label}</div>`;
-        const gmaps = (typeof m.lat === 'number' && typeof m.lng === 'number')
-          ? `<a class="maps-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${m.lat},${m.lng}&travelmode=driving">Google Maps</a>` : '';
-        return `<div class="member-chip"><div class="member-top" onclick="focusMember('${id}')">${avatarHtml}<div><b>${m.name}${tag}</b><small>${m.role} • ${spd}${bat}</small><small>${m.status || 'Normal'} • ${ago}s</small></div></div>${gmaps}</div>`;
+        return `<div class="member-chip" onclick="focusMember('${id}')"><div class="member-top">${avatarHtml}<div><b>${m.name}${tag}</b><small>${m.role} • ${spd}${bat}</small><small>${m.status || 'Normal'} • ${ago}s</small></div></div></div>`;
       }).join('');
     }
 
@@ -1173,7 +1278,7 @@
   </div>
 
   <script>
-    const CURRENT_APP_VERSION = "1.0.6";
+    const CURRENT_APP_VERSION = "1.0.7";
     const FORCE_SHOW_MODAL_FOR_TEST = false;
     const VERSION_URLS = [
       "https://raw.githubusercontent.com/nurrizalsosmed/tourtrack-live/main/www/version.json?t=" + Date.now(),
@@ -1183,7 +1288,6 @@
 
     let normalBackSub = null;
     if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {}); }
-
     function parseVersion(v) { return String(v || "0.0.0").trim().replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0); }
     function compareVersions(a, b) {
       const pa = parseVersion(a), pb = parseVersion(b), len = Math.max(pa.length, pb.length);
