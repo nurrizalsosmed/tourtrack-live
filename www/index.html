@@ -122,38 +122,93 @@
 
     /* MAP SCREEN */
     #mapScreen { position: relative; height: 100dvh; width: 100vw; }
-    #map { height: 100%; width: 100%; z-index: 1; background: #18181b; }
-    .top-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; background: rgba(12, 12, 15, 0.93); backdrop-filter: blur(8px); border: 1px solid #3f3f46; border-left: 4px solid #f59e0b; border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .room-info { min-width: 0; }
-    .room-info h2 { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .room-info span { font-size: 11px; color: #facc15; font-weight: 700; }
-    .top-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-    .btn-pin { padding: 7px 9px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .btn-pin.active { background: #dc2626; border-color: #fca5a5; color: #fff; }
-    .btn-clear-wp { padding: 7px 9px; border-radius: 8px; border: 1px solid #f97316; background: rgba(249,115,22,0.18); color: #fed7aa; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .btn-exit { padding: 7px 10px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .hud-row { position: absolute; top: 74px; left: 12px; right: 12px; z-index: 500; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; pointer-events: none; }
-    .hud-pill { background: rgba(12, 12, 15, 0.92); border: 1px solid #3f3f46; color: #fafafa; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-    .dist-badge.ok { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
-    .dist-badge.warn { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
-    .speed-pill { color: #fde047; border-color: rgba(250,204,21,0.45); }
-    .wp-pill { color: #93c5fd; border-color: rgba(59,130,246,0.5); }
-    .sos-banner {
-      position: absolute; top: 112px; left: 12px; right: 12px; z-index: 600;
-      background: #991b1b; border: 2px solid #fca5a5; color: #fff;
-      border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 900;
-      text-align: center; box-shadow: 0 8px 24px rgba(153,27,27,0.65); animation: sosFlash 0.65s alternate infinite;
-    }
-    @keyframes sosFlash { from { opacity: 1; } to { opacity: 0.65; } }
-    .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 500; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 11px 14px 15px; }
+    #map { height: 100%; width: 100%; z-index: 1; background: #1e242b; }
 
-    /* FLOATING DROPDOWN (AUTOCOMPLETE & POI) */
+    /* TOP FLOATING STACK */
+    .top-stack {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 650;
+      display: flex; flex-direction: column; gap: 7px; pointer-events: none;
+    }
+    .top-stack > * { pointer-events: auto; }
+
+    .top-bar {
+      background: rgba(12, 12, 15, 0.92); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.14); border-left: 4px solid #f59e0b;
+      border-radius: 14px; padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .room-info { min-width: 0; }
+    .room-info h2 { font-size: 13.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room-info span { font-size: 10.5px; color: #facc15; font-weight: 700; }
+    .top-actions { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .btn-pin { padding: 6px 8px; border-radius: 8px; border: 1px solid #facc15; background: rgba(250,204,21,0.16); color: #fef08a; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+    .btn-pin.active { background: #dc2626; border-color: #fca5a5; color: #fff; }
+    .btn-clear-wp { padding: 6px 8px; border-radius: 8px; border: 1px solid #f97316; background: rgba(249,115,22,0.22); color: #fed7aa; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+    .btn-exit { padding: 6px 9px; border-radius: 8px; border: 1px solid #ef4444; background: rgba(239,68,68,0.22); color: #fca5a5; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+
+    /* SEARCH BAR ATAS */
+    .search-float {
+      display: flex; gap: 6px; align-items: center;
+      background: rgba(15, 15, 20, 0.94); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 14px;
+      padding: 6px 7px; box-shadow: 0 10px 26px rgba(0,0,0,0.42);
+    }
+    .dest-input {
+      flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid #3f3f46; background: #09090b; color: #fff; font-size: 12.5px; outline: none;
+    }
+    .dest-input:focus { border-color: #facc15; }
+    .btn-go {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid #38bdf8;
+      background: rgba(14, 165, 233, 0.28); color: #e0f2fe; font-size: 11px; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-focus-me {
+      padding: 8px 9px; border-radius: 10px; border: 1px solid #facc15;
+      background: rgba(250, 204, 21, 0.18); color: #fef08a; font-size: 11px; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-clear-route {
+      padding: 8px 9px; border-radius: 10px; border: 1px solid #f97316;
+      background: rgba(249, 115, 22, 0.25); color: #fed7aa; font-size: 11px; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+
+    /* TOMBOL TEMPAT TERDEKAT MELAYANG (SCROLL KIRI-KANAN) */
+    .nearby-float-scroll {
+      display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 4px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .nearby-float-scroll::-webkit-scrollbar { display: none; }
+    .near-pill {
+      flex-shrink: 0; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      background: rgba(15, 15, 20, 0.9); backdrop-filter: blur(10px);
+      color: #fef08a; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.38); transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .near-pill:active { transform: scale(0.95); background: #f59e0b; color: #09090b; }
+
+    /* LAYER SWITCHER & ZOOM MELAYANG DI KANAN */
+    .map-side-controls {
+      position: absolute; right: 10px; top: 212px; z-index: 620;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .side-btn {
+      padding: 7px 9px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(15, 15, 20, 0.88); backdrop-filter: blur(8px);
+      color: #f4f4f5; font-size: 10.5px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    }
+    .side-btn.active { border-color: #facc15; color: #fde047; background: rgba(245, 158, 11, 0.25); }
+
+    /* DROPDOWN HASIL MELAYANG DI BAWAH BAR ATAS */
     .floating-results {
-      position: absolute; left: 14px; right: 14px; bottom: calc(100% + 8px); z-index: 700;
-      background: rgba(15, 15, 19, 0.97); backdrop-filter: blur(12px);
-      border: 1px solid rgba(250, 204, 21, 0.45); border-radius: 14px;
-      padding: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
-      max-height: 235px; overflow-y: auto;
+      background: rgba(15, 15, 20, 0.97); backdrop-filter: blur(14px);
+      border: 1px solid rgba(250, 204, 21, 0.5); border-radius: 14px;
+      padding: 8px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62);
+      max-height: 225px; overflow-y: auto;
     }
     .floating-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -166,67 +221,47 @@
     }
     .float-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 9px 10px; border-radius: 10px; background: #18181b; border: 1px solid #27272a;
+      padding: 8px 10px; border-radius: 10px; background: #18181b; border: 1px solid #27272a;
       margin-bottom: 6px; cursor: pointer;
     }
     .float-item:last-child { margin-bottom: 0; }
     .float-item:active { background: #27272a; border-color: #facc15; }
     .float-item-info { min-width: 0; flex: 1; }
-    .float-item-info b { display: block; font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .float-item-info small { display: block; font-size: 11px; color: #a1a1aa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .float-item-info b { display: block; font-size: 12.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .float-item-info small { display: block; font-size: 10.5px; color: #a1a1aa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .float-item-info .city-tag { color: #fde047; font-weight: 800; }
     .float-go-pill {
       flex-shrink: 0; padding: 6px 10px; border-radius: 8px;
       background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
-      font-size: 11px; font-weight: 900; white-space: nowrap;
+      font-size: 10.5px; font-weight: 900; white-space: nowrap;
     }
     .float-fallback {
-      margin-top: 6px; padding: 9px 10px; border-radius: 10px;
-      background: rgba(245, 158, 11, 0.12); border: 1px dashed rgba(250, 204, 21, 0.5);
+      margin-top: 6px; padding: 8px 10px; border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14); border: 1px dashed rgba(250, 204, 21, 0.55);
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 11.5px; color: #fef08a;
+      font-size: 11px; color: #fef08a;
     }
     .float-fallback a {
-      padding: 6px 10px; border-radius: 8px; background: #f59e0b; color: #09090b;
-      font-weight: 900; text-decoration: none; white-space: nowrap; font-size: 11px;
+      padding: 5px 10px; border-radius: 8px; background: #f59e0b; color: #09090b;
+      font-weight: 900; text-decoration: none; white-space: nowrap; font-size: 10.5px;
     }
 
-    /* TUJUAN & RUTE INTERNAL LEAFLET + OSRM */
-    .dest-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
-    .dest-input {
-      flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
-      border: 1px solid #3f3f46; background: #09090b; color: #fff; font-size: 12.5px; outline: none;
-    }
-    .dest-input:focus { border-color: #facc15; }
-    .btn-go {
-      padding: 9px 11px; border-radius: 10px; border: 1px solid #38bdf8;
-      background: rgba(14, 165, 233, 0.24); color: #bae6fd; font-size: 11.5px; font-weight: 900;
-      cursor: pointer; white-space: nowrap;
-    }
-    .btn-focus-me {
-      padding: 9px 10px; border-radius: 10px; border: 1px solid #facc15;
-      background: rgba(250, 204, 21, 0.16); color: #fef08a; font-size: 11px; font-weight: 900;
-      cursor: pointer; white-space: nowrap;
-    }
-    .btn-clear-route {
-      padding: 9px 10px; border-radius: 10px; border: 1px solid #f97316;
-      background: rgba(249, 115, 22, 0.22); color: #fed7aa; font-size: 11px; font-weight: 900;
-      cursor: pointer; white-space: nowrap;
-    }
+    .hud-row { position: absolute; bottom: 266px; left: 10px; right: 56px; z-index: 550; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+    .hud-pill { background: rgba(12, 12, 15, 0.9); border: 1px solid rgba(255,255,255,0.16); color: #fafafa; padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+    .dist-badge.ok { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
+    .dist-badge.warn { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+    .speed-pill { color: #fde047; border-color: rgba(250,204,21,0.5); }
+    .wp-pill { color: #93c5fd; border-color: rgba(59,130,246,0.55); }
 
-    /* SCROLL TEMPAT TERDEKAT */
-    .nearby-scroll {
-      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 9px;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    .sos-banner {
+      position: absolute; top: 196px; left: 12px; right: 12px; z-index: 700;
+      background: #991b1b; border: 2px solid #fca5a5; color: #fff;
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 900;
+      text-align: center; box-shadow: 0 8px 24px rgba(153,27,27,0.65); animation: sosFlash 0.65s alternate infinite;
     }
-    .nearby-scroll::-webkit-scrollbar { display: none; }
-    .near-btn {
-      flex-shrink: 0; padding: 7px 12px; border-radius: 999px;
-      border: 1px solid rgba(250, 204, 21, 0.45); background: #18181b; color: #fef08a;
-      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
-    }
-    .near-btn:active { background: #f59e0b; color: #09090b; }
+    @keyframes sosFlash { from { opacity: 1; } to { opacity: 0.65; } }
 
+    .bottom-panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 550; background: rgba(12, 12, 15, 0.96); backdrop-filter: blur(12px); border-top: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 11px 14px 15px; }
     .ptt-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: stretch; }
     .ptt-btn { flex: 1; padding: 11px; border-radius: 12px; border: 1px solid #f59e0b; background: #b45309; color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; user-select: none; touch-action: none; }
     .ptt-btn.recording { background: #dc2626; border-color: #fecaca; }
@@ -264,7 +299,7 @@
     <div class="intro-box">
       <div class="radar-ring">TT</div>
       <div class="intro-title">Tour<span>Track</span> Live</div>
-      <p class="intro-sub">Radar koordinat konvoi, rute OSRM internal, dropdown melayang, pin tikum, SOS, dan PTT WebRTC.</p>
+      <p class="intro-sub">Radar konvoi real-time, mode jalan/satelit/topografi, bar cari & POI melayang, SOS, dan PTT WebRTC.</p>
       <div class="intro-bar"><i></i></div>
     </div>
   </div>
@@ -276,9 +311,9 @@
           <div class="pill"><span class="dot"></span> CONVOY RADAR ACTIVE</div>
         </div>
         <h1>Tour<span>Track</span> Live</h1>
-        <p>Komando barisan touring privat: peta gratis OSM + Overpass bertingkat, rute mobil OSRM, SOS & PTT WebRTC.</p>
+        <p>Komando barisan touring privat: peta jalan/satelit/topografi gratis, rute mobil OSRM, SOS & PTT WebRTC.</p>
         <div class="chips">
-          <span class="chip">OSM Gratis</span>
+          <span class="chip">Satelit + Jalan</span>
           <span class="chip">Overpass POI</span>
           <span class="chip">SOS Beep</span>
           <span class="chip">PTT WebRTC</span>
@@ -367,16 +402,49 @@
   </div>
 
   <div id="mapScreen" class="hidden">
-    <div class="top-bar">
-      <div class="room-info">
-        <h2 id="activeRoomTitle">Sunmori Karawang</h2>
-        <span id="activeRoomCode">TRG-884</span>
+    <!-- STACK ATAS: HEADER + PENCARIAN + TOMBOL POI MELAYANG + DROPDOWN -->
+    <div class="top-stack">
+      <div class="top-bar">
+        <div class="room-info">
+          <h2 id="activeRoomTitle">Sunmori Karawang</h2>
+          <span id="activeRoomCode">TRG-884</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn-pin" id="btnPinMode" onclick="togglePinMode()">Set Tikum</button>
+          <button type="button" class="btn-clear-wp hidden" id="btnClearWp" onclick="clearWaypoint()">Hapus Tikum</button>
+          <button type="button" class="btn-exit" onclick="exitRoom()">Keluar</button>
+        </div>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn-pin" id="btnPinMode" onclick="togglePinMode()">Set Tikum</button>
-        <button type="button" class="btn-clear-wp hidden" id="btnClearWp" onclick="clearWaypoint()">Hapus Tikum</button>
-        <button type="button" class="btn-exit" onclick="exitRoom()">Keluar</button>
+
+      <div class="search-float">
+        <input type="text" class="dest-input" id="destInput" placeholder="Cari tujuan (kosong = ke Tikum)..." autocomplete="off" />
+        <button type="button" class="btn-go" onclick="handleDestAction()">Ke Tikum</button>
+        <button type="button" class="btn-focus-me" onclick="focusOnMe(17)">Posisiku</button>
+        <button type="button" class="btn-clear-route hidden" id="btnClearRoute" onclick="clearRouteOverlay()">Hapus</button>
       </div>
+
+      <div class="nearby-float-scroll" id="nearbyScroll"></div>
+
+      <div class="floating-results hidden" id="floatingResults">
+        <div class="floating-head">
+          <span id="floatingTitle">Pilih Lokasi</span>
+          <button type="button" class="floating-close" onclick="closeFloatingResults()">Tutup</button>
+        </div>
+        <div id="floatingList"></div>
+        <div class="float-fallback hidden" id="floatingFallback">
+          <span id="fallbackText">Kurang lengkap di OSM?</span>
+          <a id="fallbackGmapsLink" href="#" target="_blank" rel="noopener">Buka GMaps</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- KONTROL LAYER & ZOOM MELAYANG DI SISI KANAN -->
+    <div class="map-side-controls">
+      <button type="button" class="side-btn active" id="layerRoad" onclick="setMapLayer('road')">Jalan</button>
+      <button type="button" class="side-btn" id="layerSat" onclick="setMapLayer('sat')">Satelit</button>
+      <button type="button" class="side-btn" id="layerTopo" onclick="setMapLayer('topo')">Topo</button>
+      <button type="button" class="side-btn" onclick="map && map.zoomIn()">+</button>
+      <button type="button" class="side-btn" onclick="map && map.zoomOut()">-</button>
     </div>
 
     <div class="hud-row">
@@ -392,28 +460,6 @@
     <div id="map"></div>
 
     <div class="bottom-panel">
-      <!-- DROPDOWN MELAYANG (AUTOCOMPLETE & POI TERDEKAT) -->
-      <div class="floating-results hidden" id="floatingResults">
-        <div class="floating-head">
-          <span id="floatingTitle">Pilih Lokasi</span>
-          <button type="button" class="floating-close" onclick="closeFloatingResults()">Tutup</button>
-        </div>
-        <div id="floatingList"></div>
-        <div class="float-fallback hidden" id="floatingFallback">
-          <span id="fallbackText">Kosong di peta gratis?</span>
-          <a id="fallbackGmapsLink" href="#" target="_blank" rel="noopener">Buka GMaps</a>
-        </div>
-      </div>
-
-      <div class="dest-row">
-        <input type="text" class="dest-input" id="destInput" placeholder="Ketik tujuan (kosong = ke Tikum)..." autocomplete="off" />
-        <button type="button" class="btn-go" onclick="handleDestAction()">Ke Tikum</button>
-        <button type="button" class="btn-focus-me" onclick="focusOnMe(17)">Posisiku</button>
-        <button type="button" class="btn-clear-route hidden" id="btnClearRoute" onclick="clearRouteOverlay()">Hapus</button>
-      </div>
-
-      <div class="nearby-scroll" id="nearbyScroll"></div>
-
       <div class="ptt-row">
         <button type="button" class="ptt-btn" id="pttBtn">Tahan untuk Bicara (PTT)</button>
         <button type="button" class="mute-btn" id="muteBtn" onclick="toggleAudioOut()">Speaker ON</button>
@@ -480,6 +526,7 @@
     const DEVICE_KEY = 'tourtrack_device_v1';
     const SESSION_KEY = 'tourtrack_active_session_v1';
     const DEST_KEY = 'tourtrack_destination_v1';
+    const LAYER_KEY = 'tourtrack_map_layer_v1';
     const ROLE_LOCK_MS = 45000;
 
     firebase.initializeApp(firebaseConfig);
@@ -503,6 +550,7 @@
     function clearActiveSession() { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} }
 
     let myRole = 'RC', myAvatar = '', mode = 'create', map, markers = {}, membersData = {};
+    let baseLayers = {}, activeLayerKey = 'road';
     let waypointData = null, wpMarker = null, wpLine = null, pinMode = false;
     let routeLayer = null, searchMarkersLayer = null, autocompleteTimer = null;
     let markerAnimFrame = null, markerAnimState = {}, headingState = {}, lastFollowAt = 0;
@@ -515,6 +563,41 @@
     let rtcPeers = {}, remoteAudios = {}, localMicStream = null, rtcPeersRef = null;
     let speakerMuted = false, pttHolding = false;
     let addedCandidateKeys = new Set(), processedOfferIds = new Set(), processedAnswerIds = new Set();
+
+    function initBaseLayers() {
+      if (!map || Object.keys(baseLayers).length) return;
+      baseLayers = {
+        road: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OSM &copy; CARTO'
+        }),
+        sat: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19, attribution: '&copy; Esri'
+          }),
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+            maxZoom: 20, subdomains: 'abcd', opacity: 0.85
+          })
+        ]),
+        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          maxZoom: 17, attribution: '&copy; OpenTopoMap'
+        })
+      };
+      try { activeLayerKey = localStorage.getItem(LAYER_KEY) || 'road'; } catch (_) {}
+      setMapLayer(activeLayerKey);
+    }
+
+    function setMapLayer(key) {
+      if (!map || !baseLayers[key]) return;
+      Object.entries(baseLayers).forEach(([k, layer]) => {
+        if (map.hasLayer(layer)) map.removeLayer(layer);
+      });
+      baseLayers[key].addTo(map);
+      activeLayerKey = key;
+      try { localStorage.setItem(LAYER_KEY, key); } catch (_) {}
+      document.getElementById('layerRoad')?.classList.toggle('active', key === 'road');
+      document.getElementById('layerSat')?.classList.toggle('active', key === 'sat');
+      document.getElementById('layerTopo')?.classList.toggle('active', key === 'topo');
+    }
 
     function formatDuration(seconds) {
       const totalMin = Math.max(1, Math.round((seconds || 0) / 60));
@@ -576,7 +659,7 @@
       const wrap = document.getElementById('nearbyScroll');
       if (!wrap) return;
       wrap.innerHTML = NEARBY_PLACES.map((p, idx) =>
-        `<button type="button" class="near-btn" onclick="searchNearbyTiered(${idx})">${p.label}</button>`
+        `<button type="button" class="near-pill" onclick="searchNearbyTiered(${idx})">${p.label}</button>`
       ).join('');
     }
 
@@ -592,7 +675,7 @@
 
       if (routeLayer) map.removeLayer(routeLayer);
       routeLayer = L.geoJSON(route.geometry, {
-        style: { color: '#38bdf8', weight: 5, opacity: 0.92 }
+        style: { color: '#2563eb', weight: 6, opacity: 0.92 }
       }).addTo(map);
 
       const jarak = formatDistanceMeters(route.distance);
@@ -602,7 +685,6 @@
       document.getElementById('btnClearRoute').classList.remove('hidden');
       closeFloatingResults();
 
-      // Fokus langsung ke ikon pengguna setelah rute terbentuk
       setTimeout(() => focusOnMe(17), 160);
     }
 
@@ -979,7 +1061,7 @@
 
       if (!map) {
         map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 16);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+        initBaseLayers();
         map.on('click', async e => {
           closeFloatingResults();
           if (!pinMode || !currentRoom) return;
@@ -1051,7 +1133,7 @@
       if (me && typeof me.lat === 'number' && map) {
         const dist = Math.round(map.distance([me.lat, me.lng], [waypointData.lat, waypointData.lng]));
         wpBadge.textContent = `Tikum: ${formatDistanceMeters(dist)}`;
-        wpLine = L.polyline([[me.lat, me.lng], [waypointData.lat, waypointData.lng]], { color: '#facc15', weight: 3, dashArray: '6, 8' }).addTo(map);
+        wpLine = L.polyline([[me.lat, me.lng], [waypointData.lat, waypointData.lng]], { color: '#f59e0b', weight: 3, dashArray: '6, 8' }).addTo(map);
       } else { wpBadge.textContent = 'Tikum: Aktif'; }
     }
 
