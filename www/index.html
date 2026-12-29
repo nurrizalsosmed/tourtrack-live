@@ -429,7 +429,6 @@
   </div>
 
   <div id="mapScreen" class="hidden">
-    <!-- STACK ATAS: HEADER + PENCARIAN + MODE MOTOR/MOBIL + TOL/NON-TOL + POI MELAYANG + DROPDOWN -->
     <div class="top-stack">
       <div class="top-bar">
         <div class="room-info">
@@ -475,7 +474,6 @@
       </div>
     </div>
 
-    <!-- KONTROL LAYER & ZOOM MELAYANG DI SISI KANAN -->
     <div class="map-side-controls">
       <button type="button" class="side-btn active" id="layerRoad" onclick="setMapLayer('road')">Jalan</button>
       <button type="button" class="side-btn" id="layerSat" onclick="setMapLayer('sat')">Satelit</button>
@@ -646,7 +644,6 @@
     let speakerMuted = false, pttHolding = false;
     let addedCandidateKeys = new Set(), processedOfferIds = new Set(), processedAnswerIds = new Set();
 
-    /* GOOGLE MAPS TILE GRATIS DI LEAFLET */
     function initBaseLayers() {
       if (!map || Object.keys(baseLayers).length) return;
       baseLayers = {
@@ -675,7 +672,6 @@
       document.getElementById('layerTopo')?.classList.toggle('active', key === 'topo');
     }
 
-    /* MODE RUTE MOTOR / MOBIL + TOL / NON-TOL */
     function initRouteMode() {
       try {
         routeMode = localStorage.getItem(MODE_KEY) || 'motor';
@@ -754,7 +750,8 @@
       const link = document.getElementById('fallbackGmapsLink');
       const text = document.getElementById('fallbackText');
       if (!fb || !link || !text) return;
-      link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText + ' dekat ' + origin.lat + ',' + origin.lng)}`;
+      const avoid = (routeMode === 'motor' || (routeMode === 'mobil' && !carAllowToll)) ? '&avoid=highways' : '';
+      link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText + ' dekat ' + origin.lat + ',' + origin.lng)}${avoid}`;
       text.textContent = `Kurang lengkap di OSM?`;
       fb.classList.remove('hidden');
     }
@@ -767,7 +764,7 @@
       const btn = document.getElementById('btnClearRoute');
       if (btn) btn.classList.add('hidden');
       document.getElementById('pttInfo').textContent = 'Rute dibersihkan.';
-      focusOnMe(16);
+      focusOnMe(17);
     }
 
     function renderNearbyButtons() {
@@ -778,38 +775,57 @@
       ).join('');
     }
 
+    /* SKOR ANTI-TOL SEDERHANA UNTUK KANDIDAT RUTE OSRM */
+    function scoreRouteNonToll(route) {
+      const legs = route.legs || [];
+      let tollLikePenalty = 0;
+      legs.forEach(leg => {
+        (leg.steps || []).forEach(st => {
+          const name = (st.name || '').toLowerCase();
+          const ref = (st.ref || '').toLowerCase();
+          if (name.includes('tol') || name.includes('toll') || ref.startsWith('jagorawi') || ref.startsWith('japek') || ref.startsWith('cipularang')) {
+            tollLikePenalty += (st.distance || 500) * 4;
+          }
+        });
+      });
+      return (route.distance || 0) + tollLikePenalty;
+    }
+
     async function drawDrivingRouteOSRM(destLat, destLng, label = 'Tujuan', cityText = '') {
       ensureRouteLayers();
       lastRouteDest = { lat: destLat, lng: destLng, label, city: cityText };
       const origin = getOriginLatLng();
-      const wantAvoidToll = routeMode === 'motor' || (routeMode === 'mobil' && !carAllowToll);
+      const avoidToll = routeMode === 'motor' || (routeMode === 'mobil' && !carAllowToll);
       const modeLabel = routeMode === 'motor' ? 'Motor (Non-Tol)' : (carAllowToll ? 'Mobil (Tol)' : 'Mobil (Non-Tol)');
 
       document.getElementById('pttInfo').textContent = `Menghitung rute ${modeLabel} ke ${label}...`;
       closeFloatingResults();
 
-      async function fetchOsrm(useExclude) {
+      async function fetchCandidates(useExclude) {
         try {
           const ex = useExclude ? '&exclude=motorway' : '';
-          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&geometries=geojson${ex}`;
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&alternatives=true&steps=true&geometries=geojson${ex}`;
           const res = await fetch(url);
-          if (!res.ok) return null;
+          if (!res.ok) return [];
           const json = await res.json();
-          return (json && json.routes && json.routes[0]) ? json.routes[0] : null;
+          return Array.isArray(json.routes) ? json.routes : [];
         } catch (_) {
-          return null;
+          return [];
         }
       }
 
-      let route = await fetchOsrm(wantAvoidToll);
-      let usedFallback = false;
-      if (!route && wantAvoidToll) {
-        route = await fetchOsrm(false);
-        usedFallback = true;
+      let candidates = avoidToll ? await fetchCandidates(true) : await fetchCandidates(false);
+      if (!candidates.length && avoidToll) {
+        candidates = await fetchCandidates(false);
       }
-      if (!route) {
+      if (!candidates.length) {
         document.getElementById('pttInfo').textContent = 'Rute tidak ditemukan oleh server OSRM.';
         return;
+      }
+
+      let route = candidates[0];
+      if (avoidToll && candidates.length > 1) {
+        route = [...candidates].sort((a, b) => scoreRouteNonToll(a) - scoreRouteNonToll(b))[0];
       }
 
       if (routeLayer) map.removeLayer(routeLayer);
@@ -817,21 +833,17 @@
         style: { color: routeMode === 'motor' ? '#f59e0b' : '#2563eb', weight: 6, opacity: 0.95 }
       }).addTo(map);
 
-      try {
-        const bounds = routeLayer.getBounds();
-        if (bounds && bounds.isValid()) {
-          map.fitBounds(bounds, { padding: [90, 60], maxZoom: 17 });
-        }
-      } catch (_) {}
-
       const jarak = formatDistanceMeters(route.distance);
       const adjustedSec = routeMode === 'motor' ? Math.round(route.duration * 1.12) : route.duration;
       const estimasi = formatDuration(adjustedSec);
       const kota = cityText ? ` (${cityText})` : '';
-      const note = usedFallback ? ' • (Filter tol tidak didukung server)' : '';
+      const tollNote = avoidToll ? ' • Estimasi jalur non-tol (OSM)' : '';
 
-      document.getElementById('pttInfo').textContent = `Rute ${modeLabel} ke ${label}${kota}: ${jarak} • Est. ${estimasi}${note}`;
+      document.getElementById('pttInfo').textContent = `Rute ${modeLabel} ke ${label}${kota}: ${jarak} • Est. ${estimasi}${tollNote}`;
       document.getElementById('btnClearRoute').classList.remove('hidden');
+
+      /* Kembalikan fokus langsung ke ikon pengguna seperti sebelumnya */
+      setTimeout(() => focusOnMe(17), 100);
     }
 
     function showFloatingList(title, items, fallbackQuery) {
