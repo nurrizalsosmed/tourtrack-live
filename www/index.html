@@ -148,7 +148,7 @@
 
     /* SEARCH BAR ATAS */
     .search-float {
-      display: flex; gap: 6px; align-items: center;
+      display: flex; gap: 5px; align-items: center;
       background: rgba(15, 15, 20, 0.94); backdrop-filter: blur(12px);
       border: 1px solid rgba(255,255,255,0.16); border-radius: 14px;
       padding: 6px 7px; box-shadow: 0 10px 26px rgba(0,0,0,0.42);
@@ -159,18 +159,26 @@
     }
     .dest-input:focus { border-color: #facc15; }
     .btn-go {
-      padding: 8px 10px; border-radius: 10px; border: 1px solid #38bdf8;
-      background: rgba(14, 165, 233, 0.28); color: #e0f2fe; font-size: 11px; font-weight: 900;
+      padding: 8px 9px; border-radius: 10px; border: 1px solid #38bdf8;
+      background: rgba(14, 165, 233, 0.28); color: #e0f2fe; font-size: 10.5px; font-weight: 900;
       cursor: pointer; white-space: nowrap;
     }
+    .btn-start-nav {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid #22c55e;
+      background: linear-gradient(135deg, #16a34a, #22c55e); color: #052e16; font-size: 11px; font-weight: 950;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-start-nav.active {
+      background: linear-gradient(135deg, #dc2626, #ef4444); border-color: #fca5a5; color: #fff;
+    }
     .btn-focus-me {
-      padding: 8px 9px; border-radius: 10px; border: 1px solid #facc15;
-      background: rgba(250, 204, 21, 0.18); color: #fef08a; font-size: 11px; font-weight: 900;
+      padding: 8px 8px; border-radius: 10px; border: 1px solid #facc15;
+      background: rgba(250, 204, 21, 0.18); color: #fef08a; font-size: 10.5px; font-weight: 900;
       cursor: pointer; white-space: nowrap;
     }
     .btn-clear-route {
-      padding: 8px 9px; border-radius: 10px; border: 1px solid #f97316;
-      background: rgba(249, 115, 22, 0.25); color: #fed7aa; font-size: 11px; font-weight: 900;
+      padding: 8px 8px; border-radius: 10px; border: 1px solid #f97316;
+      background: rgba(249, 115, 22, 0.25); color: #fed7aa; font-size: 10.5px; font-weight: 900;
       cursor: pointer; white-space: nowrap;
     }
 
@@ -445,6 +453,7 @@
       <div class="search-float">
         <input type="text" class="dest-input" id="destInput" placeholder="Cari tujuan (kosong = ke Tikum)..." autocomplete="off" />
         <button type="button" class="btn-go" onclick="handleDestAction()">Ke Tikum</button>
+        <button type="button" class="btn-start-nav hidden" id="btnStartNav" onclick="toggleNavigation()">Mulai</button>
         <button type="button" class="btn-focus-me" onclick="focusOnMe(17)">Posisiku</button>
         <button type="button" class="btn-clear-route hidden" id="btnClearRoute" onclick="clearRouteOverlay()">Hapus</button>
       </div>
@@ -631,6 +640,7 @@
     let myRole = 'RC', myAvatar = '', mode = 'create', map, markers = {}, membersData = {};
     let baseLayers = {}, activeLayerKey = 'road';
     let routeMode = 'motor', carAllowToll = true, lastRouteDest = null;
+    let isNavigating = false; // Hanya true saat tombol Mulai ditekan
     let waypointData = null, wpMarker = null, wpLine = null, pinMode = false;
     let routeLayer = null, searchMarkersLayer = null, autocompleteTimer = null;
     let markerAnimFrame = null, markerAnimState = {}, headingState = {}, lastFollowAt = 0;
@@ -709,6 +719,32 @@
       }
     }
 
+    function syncNavButtonUi() {
+      const btn = document.getElementById('btnStartNav');
+      if (!btn) return;
+      if (!routeLayer) {
+        btn.classList.add('hidden');
+        btn.classList.remove('active');
+        btn.textContent = 'Mulai';
+        return;
+      }
+      btn.classList.remove('hidden');
+      btn.classList.toggle('active', isNavigating);
+      btn.textContent = isNavigating ? 'Berhenti' : 'Mulai';
+    }
+
+    function toggleNavigation() {
+      if (!routeLayer) return;
+      isNavigating = !isNavigating;
+      syncNavButtonUi();
+      if (isNavigating) {
+        focusOnMe(18);
+        document.getElementById('pttInfo').textContent = `Navigasi dimulai menuju ${lastRouteDest ? lastRouteDest.label : 'tujuan'}.`;
+      } else {
+        document.getElementById('pttInfo').textContent = 'Mode bebas geser peta (kamera tidak terkunci).';
+      }
+    }
+
     function formatDuration(seconds) {
       const totalMin = Math.max(1, Math.round((seconds || 0) / 60));
       const jam = Math.floor(totalMin / 60), mnt = totalMin % 60;
@@ -757,14 +793,15 @@
     }
 
     function clearRouteOverlay() {
+      isNavigating = false;
       if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; }
       lastRouteDest = null;
       if (searchMarkersLayer) searchMarkersLayer.clearLayers();
       closeFloatingResults();
+      syncNavButtonUi();
       const btn = document.getElementById('btnClearRoute');
       if (btn) btn.classList.add('hidden');
       document.getElementById('pttInfo').textContent = 'Rute dibersihkan.';
-      focusOnMe(17);
     }
 
     function renderNearbyButtons() {
@@ -775,7 +812,6 @@
       ).join('');
     }
 
-    /* SKOR ANTI-TOL SEDERHANA UNTUK KANDIDAT RUTE OSRM */
     function scoreRouteNonToll(route) {
       const legs = route.legs || [];
       let tollLikePenalty = 0;
@@ -833,17 +869,25 @@
         style: { color: routeMode === 'motor' ? '#f59e0b' : '#2563eb', weight: 6, opacity: 0.95 }
       }).addTo(map);
 
+      // Pratinjau rute saja dulu, belum mengunci kamera ke ikon pengguna
+      isNavigating = false;
+      syncNavButtonUi();
+
+      try {
+        const bounds = routeLayer.getBounds();
+        if (bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [90, 60], maxZoom: 17 });
+        }
+      } catch (_) {}
+
       const jarak = formatDistanceMeters(route.distance);
       const adjustedSec = routeMode === 'motor' ? Math.round(route.duration * 1.12) : route.duration;
       const estimasi = formatDuration(adjustedSec);
       const kota = cityText ? ` (${cityText})` : '';
-      const tollNote = avoidToll ? ' • Estimasi jalur non-tol (OSM)' : '';
+      const tollNote = avoidToll ? ' • Klik Mulai untuk navigasi' : ' • Klik Mulai untuk navigasi';
 
       document.getElementById('pttInfo').textContent = `Rute ${modeLabel} ke ${label}${kota}: ${jarak} • Est. ${estimasi}${tollNote}`;
       document.getElementById('btnClearRoute').classList.remove('hidden');
-
-      /* Kembalikan fokus langsung ke ikon pengguna seperti sebelumnya */
-      setTimeout(() => focusOnMe(17), 100);
     }
 
     function showFloatingList(title, items, fallbackQuery) {
@@ -1249,9 +1293,9 @@
       if (!claim.ok) { clearActiveSession(); setMsg(claim.reason); return; }
 
       currentRoom = code; currentRoomTitle = title; mySlotKey = claim.slotKey;
-      centeredOnce = false; pinMode = false; markerAnimState = {}; headingState = {}; sosSeenMap = {};
+      centeredOnce = false; pinMode = false; isNavigating = false; markerAnimState = {}; headingState = {}; sosSeenMap = {};
       addedCandidateKeys.clear(); processedOfferIds.clear(); processedAnswerIds.clear();
-      dismissSosBanner(); closeFloatingResults();
+      dismissSosBanner(); closeFloatingResults(); syncNavButtonUi();
       document.getElementById('btnPinMode').classList.remove('active');
       document.getElementById('btnPinMode').textContent = 'Set Tikum';
       document.getElementById('btnClearWp').classList.add('hidden');
@@ -1268,6 +1312,13 @@
       if (!map) {
         map = L.map('map', { zoomControl: false }).setView([-6.306, 107.302], 16);
         initBaseLayers();
+        map.on('dragstart', () => {
+          if (isNavigating) {
+            isNavigating = false;
+            syncNavButtonUi();
+            document.getElementById('pttInfo').textContent = 'Kamera dilepas — tekan Mulai lagi untuk ikuti posisimu.';
+          }
+        });
         map.on('click', async e => {
           closeFloatingResults();
           if (!pinMode || !currentRoom) return;
@@ -1552,7 +1603,10 @@
         const t = Math.min(1, (now - st.startAt) / st.duration), eased = 1 - Math.pow(1 - t, 3);
         const lat = st.fromLat + (st.toLat - st.fromLat) * eased, lng = st.fromLng + (st.toLng - st.fromLng) * eased;
         marker.setLatLng([lat, lng]);
-        if (id === mySlotKey && map && !routeLayer && now - lastFollowAt > 120) { lastFollowAt = now; map.panTo([lat, lng], { animate: false }); }
+        // Kamera HANYA otomatis ikut ikon pengguna saat isNavigating = true
+        if (id === mySlotKey && map && isNavigating && now - lastFollowAt > 120) {
+          lastFollowAt = now; map.panTo([lat, lng], { animate: false });
+        }
         if (t < 1) hasActive = true; else delete markerAnimState[id];
       });
       markerAnimFrame = hasActive ? requestAnimationFrame(animateMarkers) : null;
@@ -1575,7 +1629,6 @@
         const popup = `<b>${m.name}</b> (${m.role})${spd}<br>${m.status || 'Normal'}`;
         if (!markers[id]) {
           markers[id] = L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(popup);
-          if (id === mySlotKey && !routeLayer) map.setView([m.lat, m.lng], Math.max(map.getZoom(), 16), { animate: true });
           return;
         }
         const currentLatLng = markers[id].getLatLng();
@@ -1584,7 +1637,9 @@
         if (movedMeters > 1.5) {
           markerAnimState[id] = { fromLat: currentLatLng.lat, fromLng: currentLatLng.lng, toLat: m.lat, toLng: m.lng, startAt: now, duration: movedMeters > 120 ? 350 : 650 };
           if (!markerAnimFrame) markerAnimFrame = requestAnimationFrame(animateMarkers);
-        } else if (id === mySlotKey && !routeLayer && now - lastFollowAt > 300) { lastFollowAt = now; map.panTo([m.lat, m.lng], { animate: false }); }
+        } else if (id === mySlotKey && isNavigating && now - lastFollowAt > 300) {
+          lastFollowAt = now; map.panTo([m.lat, m.lng], { animate: false });
+        }
       });
     }
 
