@@ -174,9 +174,9 @@
       cursor: pointer; white-space: nowrap;
     }
 
-    /* BARIS MODE MOTOR/MOBIL + TEMPAT TERDEKAT MELAYANG */
+    /* BARIS MODE MOTOR/MOBIL + TOL/NON-TOL + POI MELAYANG */
     .mode-nearby-row {
-      display: flex; align-items: center; gap: 7px;
+      display: flex; align-items: center; gap: 6px;
     }
     .mode-switch {
       display: inline-flex; gap: 3px; flex-shrink: 0;
@@ -189,6 +189,18 @@
       background: transparent; color: #a1a1aa; font-size: 11px; font-weight: 900; cursor: pointer;
     }
     .mode-btn.active { background: #f59e0b; color: #09090b; }
+
+    .toll-switch {
+      display: inline-flex; gap: 2px; flex-shrink: 0;
+      background: rgba(15, 15, 20, 0.92); backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 3px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.38);
+    }
+    .toll-btn {
+      padding: 5px 9px; border-radius: 999px; border: none;
+      background: transparent; color: #94a3b8; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    }
+    .toll-btn.active { background: #0284c7; color: #fff; }
 
     .nearby-float-scroll {
       flex: 1; min-width: 0; display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 4px;
@@ -314,7 +326,7 @@
     <div class="intro-box">
       <div class="radar-ring">TT</div>
       <div class="intro-title">Tour<span>Track</span> Live</div>
-      <p class="intro-sub">Radar konvoi real-time, peta Google Maps gratis, rute Motor/Mobil, cari & POI melayang, SOS, dan PTT WebRTC.</p>
+      <p class="intro-sub">Radar konvoi real-time, peta Google Maps gratis, rute Motor/Mobil (Tol & Non-Tol), SOS, dan PTT WebRTC.</p>
       <div class="intro-bar"><i></i></div>
     </div>
   </div>
@@ -330,7 +342,7 @@
         <div class="chips">
           <span class="chip">GMaps Tile</span>
           <span class="chip">Motor & Mobil</span>
-          <span class="chip">Multi-OSM POI</span>
+          <span class="chip">Tol / Non-Tol</span>
           <span class="chip">PTT WebRTC</span>
         </div>
       </div>
@@ -417,7 +429,7 @@
   </div>
 
   <div id="mapScreen" class="hidden">
-    <!-- STACK ATAS: HEADER + PENCARIAN + MODE MOTOR/MOBIL + POI MELAYANG + DROPDOWN -->
+    <!-- STACK ATAS: HEADER + PENCARIAN + MODE MOTOR/MOBIL + TOL/NON-TOL + POI MELAYANG + DROPDOWN -->
     <div class="top-stack">
       <div class="top-bar">
         <div class="room-info">
@@ -442,6 +454,10 @@
         <div class="mode-switch">
           <button type="button" class="mode-btn active" id="modeMotor" onclick="setRouteMode('motor')">Motor</button>
           <button type="button" class="mode-btn" id="modeMobil" onclick="setRouteMode('mobil')">Mobil</button>
+        </div>
+        <div class="toll-switch hidden" id="tollSwitch">
+          <button type="button" class="toll-btn active" id="tollYes" onclick="setCarTollMode(true)">Tol</button>
+          <button type="button" class="toll-btn" id="tollNo" onclick="setCarTollMode(false)">Non-Tol</button>
         </div>
         <div class="nearby-float-scroll" id="nearbyScroll"></div>
       </div>
@@ -591,6 +607,7 @@
     const DEST_KEY = 'tourtrack_destination_v1';
     const LAYER_KEY = 'tourtrack_map_layer_v1';
     const MODE_KEY = 'tourtrack_route_mode_v1';
+    const TOLL_KEY = 'tourtrack_car_toll_v1';
     const ROLE_LOCK_MS = 45000;
 
     firebase.initializeApp(firebaseConfig);
@@ -615,7 +632,7 @@
 
     let myRole = 'RC', myAvatar = '', mode = 'create', map, markers = {}, membersData = {};
     let baseLayers = {}, activeLayerKey = 'road';
-    let routeMode = 'motor', lastRouteDest = null;
+    let routeMode = 'motor', carAllowToll = true, lastRouteDest = null;
     let waypointData = null, wpMarker = null, wpLine = null, pinMode = false;
     let routeLayer = null, searchMarkersLayer = null, autocompleteTimer = null;
     let markerAnimFrame = null, markerAnimState = {}, headingState = {}, lastFollowAt = 0;
@@ -658,11 +675,17 @@
       document.getElementById('layerTopo')?.classList.toggle('active', key === 'topo');
     }
 
-    /* MODE RUTE MOTOR / MOBIL */
+    /* MODE RUTE MOTOR / MOBIL + TOL / NON-TOL */
     function initRouteMode() {
-      try { routeMode = localStorage.getItem(MODE_KEY) || 'motor'; } catch (_) {}
+      try {
+        routeMode = localStorage.getItem(MODE_KEY) || 'motor';
+        carAllowToll = localStorage.getItem(TOLL_KEY) !== '0';
+      } catch (_) {}
       document.getElementById('modeMotor')?.classList.toggle('active', routeMode === 'motor');
       document.getElementById('modeMobil')?.classList.toggle('active', routeMode === 'mobil');
+      document.getElementById('tollSwitch')?.classList.toggle('hidden', routeMode !== 'mobil');
+      document.getElementById('tollYes')?.classList.toggle('active', carAllowToll);
+      document.getElementById('tollNo')?.classList.toggle('active', !carAllowToll);
     }
 
     function setRouteMode(m) {
@@ -670,7 +693,20 @@
       try { localStorage.setItem(MODE_KEY, m); } catch (_) {}
       document.getElementById('modeMotor')?.classList.toggle('active', m === 'motor');
       document.getElementById('modeMobil')?.classList.toggle('active', m === 'mobil');
+      document.getElementById('tollSwitch')?.classList.toggle('hidden', m !== 'mobil');
       if (lastRouteDest && routeLayer) {
+        drawDrivingRouteOSRM(lastRouteDest.lat, lastRouteDest.lng, lastRouteDest.label, lastRouteDest.city).catch(err => {
+          document.getElementById('pttInfo').textContent = err.message;
+        });
+      }
+    }
+
+    function setCarTollMode(allow) {
+      carAllowToll = !!allow;
+      try { localStorage.setItem(TOLL_KEY, carAllowToll ? '1' : '0'); } catch (_) {}
+      document.getElementById('tollYes')?.classList.toggle('active', carAllowToll);
+      document.getElementById('tollNo')?.classList.toggle('active', !carAllowToll);
+      if (routeMode === 'mobil' && lastRouteDest && routeLayer) {
         drawDrivingRouteOSRM(lastRouteDest.lat, lastRouteDest.lng, lastRouteDest.label, lastRouteDest.city).catch(err => {
           document.getElementById('pttInfo').textContent = err.message;
         });
@@ -746,29 +782,56 @@
       ensureRouteLayers();
       lastRouteDest = { lat: destLat, lng: destLng, label, city: cityText };
       const origin = getOriginLatLng();
-      const excludeParam = routeMode === 'motor' ? '&exclude=motorway' : '';
-      const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&geometries=geojson${excludeParam}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Gagal mengambil rute OSRM.');
-      const data = await res.json();
-      const route = data.routes && data.routes[0];
-      if (!route) throw new Error('Rute tidak ditemukan.');
+      const wantAvoidToll = routeMode === 'motor' || (routeMode === 'mobil' && !carAllowToll);
+      const modeLabel = routeMode === 'motor' ? 'Motor (Non-Tol)' : (carAllowToll ? 'Mobil (Tol)' : 'Mobil (Non-Tol)');
+
+      document.getElementById('pttInfo').textContent = `Menghitung rute ${modeLabel} ke ${label}...`;
+      closeFloatingResults();
+
+      async function fetchOsrm(useExclude) {
+        try {
+          const ex = useExclude ? '&exclude=motorway' : '';
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destLng},${destLat}?overview=full&geometries=geojson${ex}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const json = await res.json();
+          return (json && json.routes && json.routes[0]) ? json.routes[0] : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      let route = await fetchOsrm(wantAvoidToll);
+      let usedFallback = false;
+      if (!route && wantAvoidToll) {
+        route = await fetchOsrm(false);
+        usedFallback = true;
+      }
+      if (!route) {
+        document.getElementById('pttInfo').textContent = 'Rute tidak ditemukan oleh server OSRM.';
+        return;
+      }
 
       if (routeLayer) map.removeLayer(routeLayer);
       routeLayer = L.geoJSON(route.geometry, {
-        style: { color: routeMode === 'motor' ? '#f59e0b' : '#2563eb', weight: 6, opacity: 0.92 }
+        style: { color: routeMode === 'motor' ? '#f59e0b' : '#2563eb', weight: 6, opacity: 0.95 }
       }).addTo(map);
+
+      try {
+        const bounds = routeLayer.getBounds();
+        if (bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [90, 60], maxZoom: 17 });
+        }
+      } catch (_) {}
 
       const jarak = formatDistanceMeters(route.distance);
       const adjustedSec = routeMode === 'motor' ? Math.round(route.duration * 1.12) : route.duration;
       const estimasi = formatDuration(adjustedSec);
-      const modeLabel = routeMode === 'motor' ? 'Motor (Non-Tol)' : 'Mobil';
       const kota = cityText ? ` (${cityText})` : '';
-      document.getElementById('pttInfo').textContent = `Rute ${modeLabel} ke ${label}${kota}: ${jarak} • Est. ${estimasi}`;
-      document.getElementById('btnClearRoute').classList.remove('hidden');
-      closeFloatingResults();
+      const note = usedFallback ? ' • (Filter tol tidak didukung server)' : '';
 
-      setTimeout(() => focusOnMe(17), 160);
+      document.getElementById('pttInfo').textContent = `Rute ${modeLabel} ke ${label}${kota}: ${jarak} • Est. ${estimasi}${note}`;
+      document.getElementById('btnClearRoute').classList.remove('hidden');
     }
 
     function showFloatingList(title, items, fallbackQuery) {
